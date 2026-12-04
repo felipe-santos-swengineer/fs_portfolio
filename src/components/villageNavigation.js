@@ -1,4 +1,4 @@
-import { ROCKET_PAD } from './skyLabNavigation';
+import { isLaunchArea, ROCKET_PAD } from './skyLabNavigation';
 
 export const SITES = [
   { x: -7, z: -6, title: 'TAVERNA', detail: 'Minha história', color: '#ba724b' },
@@ -20,7 +20,7 @@ export function canWalk(x, z) {
   const marketPlaza = x >= 18 && x < 30 && Math.abs(z) < 8.5;
   const castle = z < CASTLE_ENTRANCE.z;
   const marketWall = x > 17.7 && x < 19.2 && Math.abs(z) >= 2.6;
-  return (island || dock || marketPlaza) && !castle && !marketWall && !SITES.some(b => Math.abs(x - b.x) < 3.05 && Math.abs(z - b.z) < 2.5)
+  return (island || dock || marketPlaza || isLaunchArea(x, z)) && !castle && !marketWall && !SITES.some(b => Math.abs(x - b.x) < 3.05 && Math.abs(z - b.z) < 2.5)
     && Math.hypot(x, z) > 1.7 && Math.hypot(x - ROCKET_PAD.x, z - ROCKET_PAD.z) > 1.2;
 }
 
@@ -58,7 +58,7 @@ export function nearbySite(x, z, maxDistance = Infinity) {
 }
 
 export function walkingSurface(x, z) {
-  return (x >= 18 && x < 30 && Math.abs(z) < 8.5) || (z >= 14 && z < 21.5 && Math.abs(x) < 1.35) || Math.abs(x) < 1.5 || Math.abs(z) < 1.5 || (Math.abs(z - 9) < .9 && Math.abs(x) < 10.5) ? 'stone' : 'grass';
+  return isLaunchArea(x, z) || (x >= 18 && x < 30 && Math.abs(z) < 8.5) || (z >= 14 && z < 21.5 && Math.abs(x) < 1.35) || Math.abs(x) < 1.5 || Math.abs(z) < 1.5 || (Math.abs(z - 9) < .9 && Math.abs(x) < 10.5) ? 'stone' : 'grass';
 }
 
 // Keep scenery and its visible canopy clear of all paved corridors.
@@ -83,6 +83,7 @@ export const ENGLISH_VILLAGE_SIGNS = {
   'TECNOLOGIAS': 'TECHNOLOGIES', 'Toque para conhecer': 'Tap to explore',
   'E \u00b7 INTERAGIR': 'E \u00b7 INTERACT',
   'FOGUETE FS LAB': 'FS LAB ROCKET', 'E · Embarcar': 'E · Board',
+  'BASE DE LANÇAMENTO': 'LAUNCH STATION', 'Foguete FS Lab': 'FS Lab rocket',
   'LABORATÓRIO FS LAB': 'FS LAB LABORATORY', 'Estações de pesquisa': 'Research stations',
   'E · Abrir aplicação': 'E · Open application',
 };

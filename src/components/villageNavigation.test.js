@@ -1,7 +1,12 @@
 import { canWalk, nearbySite, SITES, PORTAL, PORTAL_ARRIVAL, MARKET_DISPLAY, MARKET_FOOD, MARKET_POTIONS, isCastleThreshold, isThroneExit, walkingSurface, overlapsRoad, advanceFootsteps } from './villageNavigation';
-import { canWalkSkyLab, LAB_APPS, LAB_ARRIVAL, LAB_ORIGIN, LAB_PORTAL, nearbySkyLabApp, ROCKET_ARRIVAL, ROCKET_PAD, ROCKET_SITE } from './skyLabNavigation';
+import { canWalkSkyLab, LAB_APPS, LAB_ARRIVAL, LAB_ORIGIN, LAB_PORTAL, LAUNCH_BRIDGE, nearbySkyLabApp, ROCKET_ARRIVAL, ROCKET_PAD, ROCKET_SITE } from './skyLabNavigation';
 
 test('o foguete e os terminais são alcançáveis sem atravessar os modelos ou a borda da nuvem', () => {
+  for (let z = 8; z < ROCKET_ARRIVAL.z; z += .25) {
+    expect(canWalk(LAUNCH_BRIDGE.x, z)).toBe(true);
+  }
+  expect(canWalk(LAUNCH_BRIDGE.x + 3, LAUNCH_BRIDGE.z)).toBe(false);
+  expect(nearbySite(LAUNCH_BRIDGE.x, 8)).not.toBe(ROCKET_SITE);
   expect(canWalk(ROCKET_PAD.x, ROCKET_PAD.z)).toBe(false);
   expect(canWalk(ROCKET_ARRIVAL.x, ROCKET_ARRIVAL.z)).toBe(true);
   expect(nearbySite(ROCKET_ARRIVAL.x, ROCKET_ARRIVAL.z)).toBe(ROCKET_SITE);

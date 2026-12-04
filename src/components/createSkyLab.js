@@ -1,11 +1,44 @@
 import * as THREE from 'three';
 import { createReturnPortal } from './lakePortal';
-import { LAB_APPS, LAB_ORIGIN, LAB_PORTAL, LAB_RETURN_SITE, ROCKET_PAD, ROCKET_SITE } from './skyLabNavigation';
+import { LAB_APPS, LAB_ORIGIN, LAB_PORTAL, LAB_RETURN_SITE, LAUNCH_BRIDGE, LAUNCH_PLAZA, ROCKET_PAD, ROCKET_SITE } from './skyLabNavigation';
 
 export function createSkyLab(scene, { box, cylinder, label, lamp, mesh, sphere }) {
+  const station = new THREE.Group();
+  station.name = 'Base de lançamento FS Lab';
+  scene.add(station);
+  const { x, z, width, depth } = LAUNCH_PLAZA;
+  box(station, width, 1.45, depth, '#17232c', x, -.74, z);
+  box(station, width, .14, depth, '#515c63', x, .025, z);
+  box(station, LAUNCH_BRIDGE.width, .58, LAUNCH_BRIDGE.depth, '#35424c', LAUNCH_BRIDGE.x, -.25, LAUNCH_BRIDGE.z);
+  for (let tile = 0; tile < 8; tile++) {
+    box(station, LAUNCH_BRIDGE.width - .18, .035, .53, '#707877', LAUNCH_BRIDGE.x, .067, LAUNCH_BRIDGE.z - 2.2 + tile * .61);
+  }
+  for (const side of [-1, 1]) {
+    const bridgeEdge = LAUNCH_BRIDGE.x + side * (LAUNCH_BRIDGE.width / 2 - .08);
+    const plazaEdge = x + side * (width / 2 - .11);
+    box(station, .11, .12, LAUNCH_BRIDGE.depth, '#374752', bridgeEdge, .93, LAUNCH_BRIDGE.z);
+    box(station, .12, .14, depth, '#374752', plazaEdge, .93, z);
+    for (const offset of [-2.35, 0, 2.35]) {
+      box(station, .14, .94, .14, '#374752', bridgeEdge, .49, LAUNCH_BRIDGE.z + offset);
+    }
+    for (const offset of [-4.4, -2.2, 0, 2.2, 4.4]) {
+      box(station, .16, .94, .16, '#374752', plazaEdge, .49, z + offset);
+    }
+    const frontRail = (width - LAUNCH_BRIDGE.width) / 2;
+    box(station, frontRail, .14, .13, '#374752', x + side * (LAUNCH_BRIDGE.width / 2 + frontRail / 2), .93, z - depth / 2 + .12);
+    for (const offset of [-.8, -1.5, -2.2, -2.9]) {
+      box(station, .11, .025, .46, '#edc477', x + side * .93, .11, z + offset);
+    }
+    lamp(station, x + side * 1.95, 1.55, z - depth / 2 + .4, '#ffc976', 8);
+    lamp(station, x + side * (width / 2 - .35), 1.55, z + depth / 2 - .35, '#ffc976', 8);
+  }
+  box(station, width, .14, .14, '#374752', x, .93, z + depth / 2 - .12);
+  for (const offset of [-3.3, 0, 3.3]) box(station, .16, .94, .16, '#374752', x + offset, .49, z + depth / 2 - .12);
+  label(station, 'BASE DE LANÇAMENTO', 'Foguete FS Lab', '#f3c572', LAUNCH_BRIDGE.x, 3.05, LAUNCH_BRIDGE.z + .5).scale.set(5.3, 1.45, 1);
+
   const launchPad = new THREE.Group();
   launchPad.position.set(ROCKET_PAD.x, 0, ROCKET_PAD.z);
-  scene.add(launchPad);
+  station.add(launchPad);
   cylinder(launchPad, 1.75, .23, '#474d57', 0, .11, 0, 20);
   cylinder(launchPad, 1.52, .05, '#707680', 0, .24, 0, 20);
   for (let i = 0; i < 4; i++) {

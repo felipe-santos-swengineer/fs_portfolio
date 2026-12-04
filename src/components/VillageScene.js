@@ -555,7 +555,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
       world.skyLab.rocketSign.visible = true;
       world.skyLab.plume.visible = false;
       world.player.visible = true;
-      placePlayer(atLab ? LAB_ARRIVAL : ROCKET_ARRIVAL, atLab ? LAB_ORIGIN.y : 0, atLab ? Math.PI : Math.PI / 2);
+      placePlayer(atLab ? LAB_ARRIVAL : ROCKET_ARRIVAL, atLab ? LAB_ORIGIN.y : 0, atLab ? Math.PI : 0);
       keys.current.clear();
       oldNear = -2; oldNearNpc = -2;
       live.current.onSkyLabArrival?.(atLab);
@@ -585,12 +585,14 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
             const progress = THREE.MathUtils.smoothstep(flightTime, 0, 2.25);
             const rocket = world.skyLab.rocket;
             rocket.position.y = progress * (LAB_ORIGIN.y + 4.5);
-            rocket.position.z = THREE.MathUtils.smoothstep(progress, .91, 1) * (LAB_ARRIVAL.z - ROCKET_PAD.z);
+            const approach = THREE.MathUtils.smoothstep(progress, .91, 1);
+            rocket.position.x = approach * (LAB_ARRIVAL.x - ROCKET_PAD.x);
+            rocket.position.z = approach * (LAB_ARRIVAL.z - ROCKET_PAD.z);
             world.skyLab.rocketSign.visible = false;
             world.skyLab.plume.visible = true;
             world.skyLab.plume.scale.y = 1 + .16 * Math.sin(flightTime * 38);
             world.player.visible = false;
-            target.set(ROCKET_PAD.x, rocket.position.y + 2.4, ROCKET_PAD.z + rocket.position.z);
+            target.set(ROCKET_PAD.x + rocket.position.x, rocket.position.y + 2.4, ROCKET_PAD.z + rocket.position.z);
             delta.subVectors(target, controls.target);
             controls.target.copy(target); camera.position.add(delta);
             if (progress >= 1) endLabTravel(labTrip);

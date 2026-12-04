@@ -1,10 +1,18 @@
 export const ROCKET_SITE = 9;
 export const LAB_RETURN_SITE = 10;
-export const ROCKET_PAD = { x: 21.6, z: 5.6 };
+export const LAUNCH_BRIDGE = { x: 24.2, z: 10.6, width: 4.2, depth: 5.2 };
+export const LAUNCH_PLAZA = { x: LAUNCH_BRIDGE.x, z: 17.5, width: 11, depth: 9.2 };
+export const ROCKET_PAD = { x: LAUNCH_PLAZA.x, z: LAUNCH_PLAZA.z + .5 };
 export const LAB_ORIGIN = { x: 21.6, y: 36, z: -7.2 };
 export const LAB_ARRIVAL = { x: LAB_ORIGIN.x, z: LAB_ORIGIN.z + 2.5 };
 export const LAB_PORTAL = { x: LAB_ORIGIN.x + 6, z: LAB_ORIGIN.z + 5 };
-export const ROCKET_ARRIVAL = { x: ROCKET_PAD.x - 2.05, z: ROCKET_PAD.z };
+export const ROCKET_ARRIVAL = { x: ROCKET_PAD.x, z: ROCKET_PAD.z - 2.15 };
+
+export function isLaunchArea(x, z) {
+  return [LAUNCH_BRIDGE, LAUNCH_PLAZA].some(area =>
+    Math.abs(x - area.x) < area.width / 2 - .25 && Math.abs(z - area.z) < area.depth / 2,
+  );
+}
 
 export const LAB_APPS = [
   { site: 11, name: 'Oficinexo', host: 'oficinexo.fslab.com.br', x: -6, z: -3.9, color: '#efbf73',

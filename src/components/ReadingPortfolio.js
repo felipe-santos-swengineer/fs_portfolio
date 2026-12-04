@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUp, ArrowUpRight, Code2, Github, Linkedin } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa';
 import './ReadingPortfolio.css';
 
 const sectionOrder = [1, 2, 6, 7, 8, 3];
@@ -13,6 +14,8 @@ function ProfessionalLinks({ en }) {
       aria-label={`GitHub (${newTab})`}><Github size={17} aria-hidden="true" /> GitHub</a>
     <a href="https://www.linkedin.com/in/felipe-santos-rodrigues/" target="_blank" rel="noreferrer"
       aria-label={`LinkedIn (${newTab})`}><Linkedin size={17} aria-hidden="true" /> LinkedIn</a>
+    <a href="https://wa.me/5588998378028" target="_blank" rel="noreferrer"
+      aria-label={`WhatsApp (${newTab})`}><FaWhatsapp size={17} aria-hidden="true" /> WhatsApp</a>
   </div>;
 }
 

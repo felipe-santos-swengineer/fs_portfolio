@@ -347,6 +347,10 @@
 .editorial-skills,
 .editorial-project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 
+@media (max-width: 1024px) {
+  .editorial-project-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (min-width: 1440px) {
   .editorial-project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -618,5 +622,5 @@
     border-radius: 16px;
   }
   .editorial-hero-actions { align-items: stretch; }
-  .editorial-skills, .editorial-project-grid { grid-template-columns: minmax(0, 1fr); }
+  .editorial-skills { grid-template-columns: minmax(0, 1fr); }
 }

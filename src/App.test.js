@@ -6,6 +6,7 @@ import { projetos } from './content';
 jest.mock('./components/VillageScene', () => ({ __esModule: true, default: ({ onTalk, onOpen, onNear, onNearNpc, zoom, missionRound, weatherMode, villageArrival }) => <div data-testid="village-canvas" data-village-arrival={villageArrival || ''} data-weather={weatherMode} data-zoom={zoom} data-round={missionRound}><button onClick={() => onOpen(5)}>Simular entrada no castelo</button><button onClick={() => onOpen(4)}>Simular entrada no portal</button><button onClick={() => onOpen(6)}>Simular vitrine do mercado</button><button onClick={() => onOpen(7)}>Simular alimentos</button><button onClick={() => onOpen(8)}>Simular pocoes</button><button onClick={() => onTalk(0)}>Conversar com Bia</button><button onClick={() => onNearNpc(0)}>Aproximar da Bia</button><button onClick={() => onNear(0)}>Aproximar da taverna</button></div> }));
 jest.mock('./audio/VillageAudio', () => jest.fn());
 jest.mock('./assets/audio/music/village-bards-tale.mp3', () => 'village-track.mp3');
+jest.mock('./assets/audio/music/reading-forget-me-not.ogg', () => 'reading-track.ogg');
 jest.mock('./assets/audio/music/castle-kings-feast.mp3', () => 'castle-track.mp3');
 jest.mock('./assets/audio/music/king-victory.mp3', () => 'king-victory-track.mp3');
 jest.mock('./assets/audio/music/dungeon.wav', () => 'dungeon-track.wav');
@@ -49,6 +50,21 @@ async function configure(action) {
   await act(async () => { action(within(panel)); });
   fireEvent.click(within(panel).getByRole('button', { name: 'Fechar configurações de áudio' }));
 }
+
+test.each([
+  [false, 'village-track.mp3'],
+  [true, 'reading-track.ogg'],
+])('tenta tocar a trilha inicial sem interação com modo leitura %s', async (readingMode, track) => {
+  localStorage.setItem('village-accessibility', JSON.stringify({ motion: 'reduce', readingMode }));
+  await start();
+  expect(HTMLMediaElement.prototype.play.mock.contexts.map(audio => audio.getAttribute('src'))).toContain(track);
+});
+
+test.each(['master', 'music'])('respeita o canal %s desligado ao carregar', async setting => {
+  localStorage.setItem('village-audio', JSON.stringify({ [setting]: false }));
+  await start();
+  expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+});
 
 test('os edifícios abrem as seções, registram a visita e fecham com Escape', async () => {
   await start();

@@ -295,7 +295,6 @@ export default function App() {
   const [audioPanelOpen, setAudioPanelOpen] = useState(false);
   const preferences = useRef(audioSettings);
   const audioRevision = useRef(0);
-  const audioInitiated = useRef(false);
   const closeAudioPanel = useCallback(() => setAudioPanelOpen(false), []);
   const [conversation, setConversation] = useState(null);
   const [nearNpc, setNearNpc] = useState(-1);
@@ -557,7 +556,6 @@ export default function App() {
     previousFocus.current = null;
   }, [selected]);
   const updateAudio = async next => {
-    audioInitiated.current = true;
     const revision = ++audioRevision.current;
     preferences.current = next; soundRequested.current = next.master; setAudioSettings(next); setAudioNotice('');
     try { localStorage.setItem('village-audio', JSON.stringify(next)); } catch { /* Private mode can block storage. */ }
@@ -575,16 +573,19 @@ export default function App() {
   };
 
   useEffect(() => {
+    const removeActivationListeners = () => {
+      window.removeEventListener('click', activate, true);
+      window.removeEventListener('keydown', activate, true);
+    };
     const activate = event => {
       if (!event.isTrusted) return;
-      window.removeEventListener('pointerdown', activate, true);
-      window.removeEventListener('keydown', activate, true);
+      removeActivationListeners();
       if (preferences.current.master) updateAudio(preferences.current);
     };
-    window.addEventListener('pointerdown', activate, true);
+    window.addEventListener('click', activate, true);
     window.addEventListener('keydown', activate, true);
-    return () => { window.removeEventListener('pointerdown', activate, true); window.removeEventListener('keydown', activate, true); };
-    // Audio is initialized only after the first browser interaction.
+    return removeActivationListeners;
+    // Effects and any blocked music can start on the first trusted interaction.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -601,7 +602,14 @@ export default function App() {
 
   useEffect(() => {
     const audio = bg.current;
-    if (audio && audioInitiated.current && preferences.current.master && preferences.current.music) audio.play().catch(() => setAudioNotice(en ? 'Could not start the music. Try enabling it in audio settings.' : 'Não foi possível iniciar a música. Tente ativá-la nas configurações de áudio.'));
+    if (!audio || !preferences.current.master || !preferences.current.music) return;
+    const revision = audioRevision.current;
+    let current = true;
+    audio.play().catch(error => {
+      if (!current || revision !== audioRevision.current || error.name === 'NotAllowedError' || error.name === 'AbortError') return;
+      setAudioNotice(en ? 'Could not start the music. Try enabling it in audio settings.' : 'Não foi possível iniciar a música. Tente ativá-la nas configurações de áudio.');
+    });
+    return () => { current = false; };
   }, [musicTrack, en]);
 
   useEffect(() => { if (inOmega || inDungeon || inThrone || inLake || inRuins || inCursedCastle || reading) effects.current.stopWeather?.(); }, [inOmega, inDungeon, inThrone, inLake, inRuins, inCursedCastle, reading]);

@@ -1,5 +1,6 @@
-export function musicScene({ reading, wizardChessOpen, inCorridor, inCursedCastle, inRoyalArena, kingBattle, kingVictory, inCastleCourtyard, witchEncounter, inDungeon, inThrone, inRapids, inChamber, dragonBattle, dragonVictory, inCave, inTunnel, templeReached, inLake, inRuins }) {
-  if (reading) return 'village';
+export function musicScene({ reading, omegaMap, wizardChessOpen, inCorridor, inCursedCastle, inRoyalArena, kingBattle, kingVictory, inCastleCourtyard, witchEncounter, inDungeon, inThrone, inRapids, inChamber, dragonBattle, dragonVictory, inCave, inTunnel, templeReached, inLake, inRuins }) {
+  if (reading) return 'reading';
+  if (omegaMap) return omegaMap;
   if (wizardChessOpen) return 'wizardChess';
   if (inCorridor) return 'corridor';
   if (inCastleCourtyard && witchEncounter) return 'witchBattle';

@@ -76,7 +76,7 @@ export default function NexusCore({language,paused,reduceMotion,voiceEnabled,eff
   const score=['betrayal','fight','lost'].includes(battle.mode)?'battle':battle.mode;
   useEffect(()=>{onScore(score);},[score,onScore]);
   useEffect(()=>{
-    const a=background.current;if(!a)return;
+    const a=background?.current;if(!a)return;
     const old=a.volume;
     a.volume=['defeated','flight','completed'].includes(score)?0:hasLine&&voiceEnabled?.023:.06;
     return ()=>{a.volume=old;};

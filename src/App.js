@@ -39,6 +39,7 @@ import history from './assets/audio/pt-br/narration/inicio_bill_voice.mp3';
 import motivation from './assets/audio/pt-br/narration/motivacao_bill_voice.mp3';
 import projectsAudio from './assets/audio/pt-br/narration/projetos_bill_voice.mp3';
 import villageMusic from './assets/audio/music/village-bards-tale.mp3';
+import readingMusic from './assets/audio/music/reading-forget-me-not.ogg';
 import templeVillageMusic from './assets/audio/music/village-square.ogg';
 import caveMusic from './assets/audio/music/cave-action.mp3';
 import bossMusic from './assets/audio/music/dragon-boss.ogg';
@@ -587,9 +588,16 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const musicTracks = { village: villageMusic, templeVillage: templeVillageMusic, dungeon: dungeonMusic, castle: castleMusic, rapids: rapidsMusic, temple: templeMusic, lake: lakeMusic, cave: caveMusic, boss: bossMusic, kingBattle: bossMusic, kingVictory: kingVictoryMusic, victory: victoryMusic, cursedCastle: cursedCastleMusic, corridor: corridorMusic, witchBattle: witchBattleMusic, wizardChess: wizardChessMusic };
   const nexusMusic = nexusScore === 'battle' ? nexusBattleMusic : nexusScore === 'decision' ? omegaHangarMusic : omegaCommandMusic;
-  const musicTrack = ({ 'omega-hangar': omegaHangarMusic, 'omega-command': omegaCommandMusic, 'omega-lab': omegaHangarMusic, 'omega-reactor': omegaCommandMusic, 'omega-core': nexusMusic })[omegaMap] ?? musicTracks[musicScene({ reading, wizardChessOpen: inThroneEntrance && wizardChessOpen, inCorridor, inCursedCastle, inRoyalArena, kingBattle, kingVictory, inCastleCourtyard, witchEncounter, inDungeon, inThrone, inRapids, inChamber, dragonBattle, dragonVictory, inCave, inTunnel: inTunnel || inPassage, templeReached: inTunnel && !inPassage, inLake, inRuins })];
+  const musicTracks = {
+    reading: readingMusic, village: villageMusic, templeVillage: templeVillageMusic, dungeon: dungeonMusic,
+    castle: castleMusic, rapids: rapidsMusic, temple: templeMusic, lake: lakeMusic, cave: caveMusic,
+    boss: bossMusic, kingBattle: bossMusic, kingVictory: kingVictoryMusic, victory: victoryMusic,
+    cursedCastle: cursedCastleMusic, corridor: corridorMusic, witchBattle: witchBattleMusic, wizardChess: wizardChessMusic,
+    'omega-hangar': omegaHangarMusic, 'omega-command': omegaCommandMusic, 'omega-lab': omegaHangarMusic,
+    'omega-reactor': omegaCommandMusic, 'omega-core': nexusMusic,
+  };
+  const musicTrack = musicTracks[musicScene({ reading, omegaMap, wizardChessOpen: inThroneEntrance && wizardChessOpen, inCorridor, inCursedCastle, inRoyalArena, kingBattle, kingVictory, inCastleCourtyard, witchEncounter, inDungeon, inThrone, inRapids, inChamber, dragonBattle, dragonVictory, inCave, inTunnel: inTunnel || inPassage, templeReached: inTunnel && !inPassage, inLake, inRuins })];
 
   useEffect(() => {
     const audio = bg.current;
@@ -721,7 +729,7 @@ export default function App() {
       <div key={mapRun} hidden={reading}>
       {inThrone && <Suspense fallback={<div className="scene-loading">{en ? 'Opening the castle...' : 'Abrindo o castelo...'}</div>}><ThroneHall language={language} keys={keys} onSpeak={speakFelipe} onStop={() => speech.current.stop()} speaking={speaking} voiceEnabled={sound && audioSettings.voices} voiceNotice={voiceNotice} paused={anyPanelOpen || reading} reduceMotion={reduceMotion} onExit={() => { speech.current.stop(); keys.current.clear(); setVillageArrival('castle'); setInThrone(false); }} /></Suspense>}
       {inOmega && (!reading || omegaMap==='omega-core') && <Suspense fallback={<div className="scene-loading">{en ? 'Opening sector…' : 'Abrindo setor…'}</div>}>
-        {omegaMap==='omega-core' ? <NexusCore language={language} paused={anyPanelOpen||reading} reduceMotion={reduceMotion} campaignNavigation={campaignNavigation(omegaMap)} voiceEnabled={sound && audioSettings.voices} effectsEnabled={sound && audioSettings.interactions} background={bg} onScore={setNexusScore} onExit={()=>travelCampaign('village')} onRestartCampaign={restartOmegaCampaign} /> : <OmegaHangar key={omegaMap} map={omegaMap} mission={omegaProgress} setMission={setOmegaProgress} onTravel={travelCampaign} arrival={commandArrival.current} onEnterCommand={arrival => travelCampaign('omega-command', arrival)} voiceEnabled={sound && audioSettings.voices} effectsEnabled={sound && audioSettings.interactions} language={language} paused={anyPanelOpen} reduceMotion={reduceMotion} campaignNavigation={campaignNavigation(omegaMap)} />}
+        {omegaMap==='omega-core' ? <NexusCore language={language} paused={anyPanelOpen||reading} reduceMotion={reduceMotion} campaignNavigation={campaignNavigation(omegaMap)} voiceEnabled={sound && audioSettings.voices} effectsEnabled={sound && audioSettings.interactions} background={reading ? undefined : bg} onScore={setNexusScore} onExit={()=>travelCampaign('village')} onRestartCampaign={restartOmegaCampaign} /> : <OmegaHangar key={omegaMap} map={omegaMap} mission={omegaProgress} setMission={setOmegaProgress} onTravel={travelCampaign} arrival={commandArrival.current} onEnterCommand={arrival => travelCampaign('omega-command', arrival)} voiceEnabled={sound && audioSettings.voices} effectsEnabled={sound && audioSettings.interactions} language={language} paused={anyPanelOpen} reduceMotion={reduceMotion} campaignNavigation={campaignNavigation(omegaMap)} />}
       </Suspense>}
       {inLake && !inRapids && !reading && <Suspense fallback={<div className="scene-loading">{en ? 'Opening the lake...' : 'Abrindo o lago...'}</div>}><Lake campaignNavigation={campaignNavigation('lake')} language={language} onSpeak={speakLakeGuide} onStop={() => { speech.current.stop(); setSpeaking(false); setVoiceNotice(''); }} speaking={speaking} voiceEnabled={sound && audioSettings.voices} voiceNotice={voiceNotice} onEnterRapids={() => { keys.current.clear(); setInRapids(true); }} onSound={event => effects.current.lake(event)} paused={anyPanelOpen || reading} reduceMotion={reduceMotion} onExit={() => { keys.current.clear(); setVillageArrival('portal'); setInLake(false); }} /></Suspense>}
       {inRapids && !reading && <Suspense fallback={<div className="scene-loading">{en ? 'Entering the rapids...' : 'Entrando nas corredeiras...'}</div>}><Rapids campaignNavigation={campaignNavigation('rapids')} onAdvance={() => { keys.current.clear(); setInRapids(false); setInLake(false); setInRuins(true); }} language={language} paused={anyPanelOpen || reading} reduceMotion={reduceMotion} onExit={() => { keys.current.clear(); setInRapids(false); }} /></Suspense>}

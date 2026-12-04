@@ -8,6 +8,10 @@ As trilhas, os efeitos e as gravações são servidos com o portfólio. Os arqui
 
 ## Trilhas sonoras
 
+| Uso | Faixa, autoria e fonte | Licença |
+| --- | --- | --- |
+| Modo leitura | [Forget Me Not, Kistol](https://opengameart.org/content/forget-me-not). Versão original em Ogg para repetição contínua. | CC0 1.0 |
+
 ### Vila e salão do trono
 
 | Uso | Faixa, autoria e fonte | Licença |

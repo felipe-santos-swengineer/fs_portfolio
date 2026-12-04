@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowUp, ArrowUpRight, Code2, Github, Linkedin } from 'lucide-react';
+import { ArrowDownRight, ArrowUp, ArrowUpRight, ChevronDown, Code2, Github, Linkedin } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import './ReadingPortfolio.css';
 
@@ -56,12 +56,16 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
   return <div className="editorial" ref={root}>
     <nav className="editorial-index" ref={navigation} aria-label={en ? 'Portfolio sections' : 'Seções do portfólio'}>
       <button type="button" className="editorial-index-toggle" aria-expanded={menuOpen}
-        aria-controls="reading-menu-links" onClick={() => setMenuOpen(open => !open)}>
+        aria-controls="reading-menu-panel" onClick={() => setMenuOpen(open => !open)}>
         {menuOpen ? (en ? 'Collapse menu' : 'Recolher menu') : (en ? 'Open menu' : 'Abrir menu')}
-        <span aria-hidden="true">{menuOpen ? '−' : '+'}</span>
+        <ChevronDown size={16} aria-hidden="true" />
       </button>
-      <div id="reading-menu-links" className="editorial-index-links" hidden={!menuOpen}>
-        {sectionOrder.map(index => sectionLink(sectionId(index), places[index].section))}
+      <div id="reading-menu-panel" className="editorial-index-panel" data-expanded={menuOpen} inert={!menuOpen}>
+        <div className="editorial-index-viewport">
+          <div className="editorial-index-links">
+            {sectionOrder.map(index => sectionLink(sectionId(index), places[index].section))}
+          </div>
+        </div>
       </div>
     </nav>
 

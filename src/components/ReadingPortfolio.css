@@ -92,14 +92,28 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.editorial-index-links:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 9px; }
+.editorial-index-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  min-width: 0;
+  opacity: 0;
+  transition: grid-template-rows .28s ease, opacity .2s ease;
+}
+.editorial-index-panel[data-expanded="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.editorial-index-viewport { min-height: 0; overflow: hidden; }
+.editorial-index-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 9px; }
+.editorial-index .editorial-index-links a:focus-visible { outline-offset: -4px; }
 .editorial-index-toggle {
   order: 1;
   flex: 0 0 auto;
   background: var(--editorial-panel);
   border-color: var(--line);
 }
-.editorial-index-toggle span { color: var(--gold); font-size: 1.05em; }
+.editorial-index-toggle svg { color: var(--gold); transition: transform .28s ease; }
+.editorial-index-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .editorial-index :is(a, summary, button):hover { background: var(--editorial-panel); color: var(--ink); }
 .editorial-index a[aria-current="location"] {
   color: var(--gold);
@@ -418,15 +432,18 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .app:not(.reduce-motion) .editorial-hero-copy {
+  .app:not(.reduce-motion) .editorial-hero-copy > * {
     animation: reading-enter .55s ease-out both;
   }
+  .app:not(.reduce-motion) .editorial-hero-copy > :nth-child(2) { animation-delay: .06s; }
+  .app:not(.reduce-motion) .editorial-hero-copy > :nth-child(3) { animation-delay: .12s; }
+  .app:not(.reduce-motion) .editorial-hero-copy > :nth-child(n+4) { animation-delay: .18s; }
   .app:not(.reduce-motion) .editorial-stack {
     animation: reading-enter .6s ease-out .1s both;
   }
 
   @supports (animation-timeline: view()) {
-    .app:not(.reduce-motion) .editorial :is(.editorial-section > h2, .editorial-skill, .project) {
+    .app:not(.reduce-motion) .editorial :is(.editorial-section > h2, .story, .career-entry, .editorial-skill, .project) {
       animation: reading-enter linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 50%;
@@ -451,15 +468,17 @@
 @media (max-width: 800px) {
   .app.reading-mode .editorial-header,
   .app.reading-mode .editorial-header .header-actions { justify-content: center; }
-  .editorial-index { flex-direction: column; gap: 8px; }
+  .editorial-index { flex-direction: column; gap: 0; }
   .editorial-index-toggle { order: 0; }
-  .editorial-index-links:not([hidden]) {
+  .editorial-index-panel { width: 100%; }
+  .editorial-index-links {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     max-height: 62dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
+    margin-top: 8px;
     padding: 9px;
     background: var(--paper);
     border: 1px solid var(--line);

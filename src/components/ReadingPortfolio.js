@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowUp, ArrowUpRight, Github, Linkedin } from 'lucide-react';
+import { ArrowDownRight, ArrowUp, ArrowUpRight, Code2, Github, Linkedin } from 'lucide-react';
 import './ReadingPortfolio.css';
 
-const sectionOrder = [1, 6, 7, 8, 2, 3];
+const sectionOrder = [1, 2, 6, 7, 8, 3];
+const stack = ['React', 'Next.js', 'Node.js', 'Laravel', 'PostgreSQL'];
 const sectionId = index => `reading-section-${index}`;
 
 function ProfessionalLinks({ en }) {
@@ -64,21 +65,21 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
     <section className="editorial-hero" aria-labelledby="editorial-name">
       <div className="editorial-hero-copy">
         <p className="editorial-role">{en ? 'Software Engineer · Full-stack Developer' : 'Engenheiro de Software · Desenvolvedor Full-stack'}</p>
-        <h1 id="editorial-name">Felipe <em>Santos</em></h1>
+        <h1 id="editorial-name">Felipe <span>Santos</span></h1>
         <p className="editorial-lead">{en
           ? 'I build web applications across the stack, from user interfaces to API integrations and relational databases.'
           : 'Desenvolvo aplicações web de ponta a ponta, da interface à integração de APIs e a bancos de dados relacionais.'}</p>
-        <p className="editorial-stack">React · Next.js · Node.js · Laravel · PostgreSQL</p>
         <div className="editorial-hero-actions">
           <a className="editorial-primary" href="#reading-section-2">{en ? 'View projects' : 'Ver projetos'} <ArrowDownRight size={19} aria-hidden="true" /></a>
           <a className="editorial-secondary" href="#reading-section-3">{en ? 'Get in touch' : 'Entrar em contato'} <ArrowUpRight size={17} aria-hidden="true" /></a>
         </div>
         <ProfessionalLinks en={en} />
       </div>
-      <div className="editorial-emblem" aria-hidden="true">
-        <div className="editorial-emblem-rings" />
-        <div className="editorial-emblem-frame"><span>F<span>S</span></span></div>
-        <i /><i /><i /><i />
+      <div className="editorial-stack">
+        <h2><Code2 size={20} aria-hidden="true" />{en ? 'Technologies' : 'Tecnologias'}</h2>
+        <ul>
+          {stack.map(technology => <li key={technology}>{technology}</li>)}
+        </ul>
       </div>
     </section>
 

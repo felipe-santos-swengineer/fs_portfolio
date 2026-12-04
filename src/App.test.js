@@ -57,7 +57,7 @@ test.each([
 ])('tenta tocar a trilha inicial sem interação com modo leitura %s', async (readingMode, track) => {
   localStorage.setItem('village-accessibility', JSON.stringify({ motion: 'reduce', readingMode }));
   await start();
-  expect(HTMLMediaElement.prototype.play.mock.contexts.map(audio => audio.getAttribute('src'))).toContain(track);
+  expect(HTMLMediaElement.prototype.play.mock.instances.map(audio => audio.getAttribute('src'))).toContain(track);
 });
 
 test.each(['master', 'music'])('respeita o canal %s desligado ao carregar', async setting => {

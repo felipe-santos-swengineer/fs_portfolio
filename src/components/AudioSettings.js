@@ -11,7 +11,14 @@ export const AUDIO_CHANNELS = [
 
 export const DEFAULT_AUDIO = { master: true, music: true, interactions: true, voices: true, narration: true };
 export function loadAudioSettings() {
-  return { ...DEFAULT_AUDIO };
+  const settings = { ...DEFAULT_AUDIO };
+  try {
+    const saved = JSON.parse(localStorage.getItem('village-audio'));
+    for (const key of Object.keys(settings)) {
+      if (typeof saved?.[key] === 'boolean') settings[key] = saved[key];
+    }
+  } catch { /* Invalid or unavailable storage uses defaults. */ }
+  return settings;
 }
 
 export default function AudioSettings({ settings, onChange, onClose, notice, language = 'pt-BR' }) {

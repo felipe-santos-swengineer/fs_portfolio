@@ -1,4 +1,21 @@
 import { canWalk, nearbySite, SITES, PORTAL, PORTAL_ARRIVAL, MARKET_DISPLAY, MARKET_FOOD, MARKET_POTIONS, isCastleThreshold, isThroneExit, walkingSurface, overlapsRoad, advanceFootsteps } from './villageNavigation';
+import { canWalkSkyLab, LAB_APPS, LAB_ARRIVAL, LAB_ORIGIN, LAB_PORTAL, nearbySkyLabApp, ROCKET_ARRIVAL, ROCKET_PAD, ROCKET_SITE } from './skyLabNavigation';
+
+test('o foguete e os terminais são alcançáveis sem atravessar os modelos ou a borda da nuvem', () => {
+  expect(canWalk(ROCKET_PAD.x, ROCKET_PAD.z)).toBe(false);
+  expect(canWalk(ROCKET_ARRIVAL.x, ROCKET_ARRIVAL.z)).toBe(true);
+  expect(nearbySite(ROCKET_ARRIVAL.x, ROCKET_ARRIVAL.z)).toBe(ROCKET_SITE);
+  expect(canWalkSkyLab(LAB_ARRIVAL.x, LAB_ARRIVAL.z)).toBe(true);
+  expect(canWalkSkyLab(LAB_PORTAL.x, LAB_PORTAL.z)).toBe(true);
+  expect(canWalkSkyLab(LAB_ORIGIN.x + 9, LAB_ORIGIN.z)).toBe(false);
+  for (const app of LAB_APPS) {
+    const x = LAB_ORIGIN.x + app.x;
+    const z = LAB_ORIGIN.z + app.z;
+    expect(canWalkSkyLab(x, z)).toBe(false);
+    expect(canWalkSkyLab(x, z + 1)).toBe(true);
+    expect(nearbySkyLabApp(x, z + 1)).toBe(app.site);
+  }
+});
 
 test('o viajante pode caminhar nas ruas e se aproximar de todas as entradas', () => {
   expect(canWalk(0, 5)).toBe(true);

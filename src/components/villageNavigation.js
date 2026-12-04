@@ -1,3 +1,5 @@
+import { ROCKET_PAD } from './skyLabNavigation';
+
 export const SITES = [
   { x: -7, z: -6, title: 'TAVERNA', detail: 'Minha história', color: '#ba724b' },
   { x: 7, z: -6, title: 'BIBLIOTECA', detail: 'Sobre mim', color: '#6f9eac' },
@@ -18,7 +20,8 @@ export function canWalk(x, z) {
   const marketPlaza = x >= 18 && x < 30 && Math.abs(z) < 8.5;
   const castle = z < CASTLE_ENTRANCE.z;
   const marketWall = x > 17.7 && x < 19.2 && Math.abs(z) >= 2.6;
-  return (island || dock || marketPlaza) && !castle && !marketWall && !SITES.some(b => Math.abs(x - b.x) < 3.05 && Math.abs(z - b.z) < 2.5) && Math.hypot(x, z) > 1.7;
+  return (island || dock || marketPlaza) && !castle && !marketWall && !SITES.some(b => Math.abs(x - b.x) < 3.05 && Math.abs(z - b.z) < 2.5)
+    && Math.hypot(x, z) > 1.7 && Math.hypot(x - ROCKET_PAD.x, z - ROCKET_PAD.z) > 1.2;
 }
 
 export function isCastleThreshold(x, z) {
@@ -34,6 +37,7 @@ const interactionSites = [
   { ...PORTAL, radius: 2.5 },
   CASTLE_ENTRANCE,
   ...[MARKET_DISPLAY, MARKET_FOOD, MARKET_POTIONS].map(site => ({ ...site, radius: 1.65 })),
+  { ...ROCKET_PAD, radius: 2.65 },
 ];
 
 export function nearbySite(x, z, maxDistance = Infinity) {
@@ -78,4 +82,7 @@ export const ENGLISH_VILLAGE_SIGNS = {
   'EXPERI\u00caNCIA': 'EXPERIENCE', 'FORMA\u00c7\u00c3O': 'EDUCATION',
   'TECNOLOGIAS': 'TECHNOLOGIES', 'Toque para conhecer': 'Tap to explore',
   'E \u00b7 INTERAGIR': 'E \u00b7 INTERACT',
+  'FOGUETE FS LAB': 'FS LAB ROCKET', 'E · Embarcar': 'E · Board',
+  'LABORATÓRIO FS LAB': 'FS LAB LABORATORY', 'Estações de pesquisa': 'Research stations',
+  'E · Abrir aplicação': 'E · Open application',
 };

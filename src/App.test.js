@@ -3,7 +3,7 @@ import App from './App';
 import VillageAudio from './audio/VillageAudio';
 import { projetos } from './content';
 
-jest.mock('./components/VillageScene', () => ({ __esModule: true, default: ({ onTalk, onOpen, onNear, onNearNpc, zoom, missionRound, weatherMode, villageArrival }) => <div data-testid="village-canvas" data-village-arrival={villageArrival || ''} data-weather={weatherMode} data-zoom={zoom} data-round={missionRound}><button onClick={() => onOpen(5)}>Simular entrada no castelo</button><button onClick={() => onOpen(4)}>Simular entrada no portal</button><button onClick={() => onOpen(6)}>Simular vitrine do mercado</button><button onClick={() => onOpen(7)}>Simular alimentos</button><button onClick={() => onOpen(8)}>Simular pocoes</button><button onClick={() => onTalk(0)}>Conversar com Bia</button><button onClick={() => onNearNpc(0)}>Aproximar da Bia</button><button onClick={() => onNear(0)}>Aproximar da taverna</button></div> }));
+jest.mock('./components/VillageScene', () => ({ __esModule: true, default: ({ onTalk, onOpen, onNear, onNearNpc, zoom, missionRound, weatherMode, villageArrival, skyLabTravel, onSkyLabArrival }) => <div data-testid="village-canvas" data-village-arrival={villageArrival || ''} data-weather={weatherMode} data-zoom={zoom} data-round={missionRound}><button onClick={() => onOpen(5)}>Simular entrada no castelo</button><button onClick={() => onOpen(4)}>Simular entrada no portal</button><button onClick={() => onOpen(6)}>Simular vitrine do mercado</button><button onClick={() => onOpen(7)}>Simular alimentos</button><button onClick={() => onOpen(8)}>Simular pocoes</button><button onClick={() => onTalk(0)}>Conversar com Bia</button><button onClick={() => onNearNpc(0)}>Aproximar da Bia</button><button onClick={() => onNear(0)}>Aproximar da taverna</button><button onClick={() => onNear(9)}>Aproximar do foguete</button>{skyLabTravel && <button onClick={() => onSkyLabArrival(skyLabTravel === "launch")}>Concluir viagem de teste</button>}</div> }));
 jest.mock('./audio/VillageAudio', () => jest.fn());
 jest.mock('./assets/audio/music/village-bards-tale.mp3', () => 'village-track.mp3');
 jest.mock('./assets/audio/music/reading-forget-me-not.ogg', () => 'reading-track.ogg');
@@ -110,6 +110,20 @@ test('o dragão-guia responde sobre IA e leva ao projeto escolhido', async () =>
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement.id).toBe('reading-project-7');
   window.history.replaceState(null, '', window.location.pathname);
+});
+
+test('o foguete abre o laboratório e a volta restaura os destinos da vila', async () => {
+  await start();
+  fireEvent.click(screen.getByRole('button', { name: 'Aproximar do foguete' }));
+  fireEvent.click(screen.getByRole('button', { name: /Embarcar no foguete FS Lab/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Concluir viagem de teste' }));
+  const apps = within(screen.getByRole('navigation', { name: 'Aplicações do FS Lab' }));
+  expect(apps.getAllByRole('link')).toHaveLength(4);
+  expect(apps.getByRole('link', { name: /Tela Livre/ }).getAttribute('href')).toBe('https://tela-livre.fslab.com.br/');
+  expect(screen.queryByRole('navigation', { name: 'Destinos da vila' })).toBeNull();
+  fireEvent.click(apps.getByRole('button', { name: 'Voltar à vila' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Concluir viagem de teste' }));
+  expect(screen.getByRole('navigation', { name: 'Destinos da vila' })).toBeTruthy();
 });
 
 test('as categorias são independentes e o controle geral preserva as escolhas', async () => {

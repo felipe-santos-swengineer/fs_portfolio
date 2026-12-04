@@ -12,6 +12,11 @@ import { createMissionFireworks } from './MissionFireworks';
 import mountainHorizon from '../assets/images/mountain-horizon.png';
 import { addFaceDetails } from './addFaceDetails';
 import { dressForestAdventurer } from './forestAdventurer';
+import { createSkyLab } from './createSkyLab';
+import { nearLakePortal, touchingLakePortal } from './lakePortal';
+import { isDungeonPortalTap } from './dungeonPortalTap';
+import { sceneFrameDelta } from './sceneFrameDelta';
+import { canWalkSkyLab, LAB_ARRIVAL, LAB_ORIGIN, LAB_PORTAL, LAB_RETURN_SITE, nearbySkyLabApp, ROCKET_ARRIVAL, ROCKET_PAD } from './skyLabNavigation';
 import './VillageScene.css';
 
 export { addFaceDetails };
@@ -423,16 +428,17 @@ export function createVillage(scene) {
   for (let i = 0; i < 160; i++) positions.push(Math.sin(i * 134.8) * 21, 1 + (i % 19) * .55, Math.cos(i * 82.3) * 21);
   const particleGeo = new THREE.BufferGeometry(); particleGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   const fireflies = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color: '#b3caaa', size: .055, transparent: true, opacity: .65 })); scene.add(fireflies);
-  return { buildings, portal, castleDoor, backdrop, player, body, limbs, crystal, flames, fireflies, cape, npcs, performers, castleGuards, castleArchers, castleTowers, marketStall, marketVendors, marketFood: produce, marketPotions: goods };
+  const skyLab = createSkyLab(scene, { box, cylinder, label, lamp, mesh, sphere });
+  return { buildings, portal, castleDoor, backdrop, player, body, limbs, crystal, flames, fireflies, cape, npcs, performers, castleGuards, castleArchers, castleTowers, marketStall, marketVendors, marketFood: produce, marketPotions: goods, skyLab };
 }
 
-export default function VillageScene({ language = 'pt-BR', keys, compassRef, paused, sceneHidden = false, suspendFrames = false, onOpen, onNear, onTalk, onNearNpc, talkingNpc, zoom, resetKey, villageArrival = null, onVillageArrivalHandled, missionComplete, missionRound, onFirework, onCelebrate, reduceMotion = false, ambientPaused = false, weatherEffects = true, weatherMode = 'auto', onWeather, cameraTurn = 0 }) {
+export default function VillageScene({ language = 'pt-BR', keys, compassRef, paused, sceneHidden = false, suspendFrames = false, onOpen, onNear, onTalk, onNearNpc, talkingNpc, zoom, resetKey, villageArrival = null, onVillageArrivalHandled, missionComplete, missionRound, onFirework, onCelebrate, reduceMotion = false, ambientPaused = false, weatherEffects = true, weatherMode = 'auto', onWeather, cameraTurn = 0, inSkyLab = false, skyLabTravel = null, onSkyLabArrival }) {
   const mount = useRef(null);
   const wake = useRef(null);
   const updateSigns = useRef(null);
   useEffect(() => { updateSigns.current?.(language); }, [language]);
   const live = useRef(null);
-  live.current = { paused, sceneHidden, suspendFrames, onOpen, onNear, onTalk, onNearNpc, talkingNpc, zoom, resetKey, villageArrival, onVillageArrivalHandled, missionComplete, missionRound, onFirework, onCelebrate, reduceMotion, ambientPaused, weatherEffects, weatherMode, onWeather, cameraTurn };
+  live.current = { paused, sceneHidden, suspendFrames, onOpen, onNear, onTalk, onNearNpc, talkingNpc, zoom, resetKey, villageArrival, onVillageArrivalHandled, missionComplete, missionRound, onFirework, onCelebrate, reduceMotion, ambientPaused, weatherEffects, weatherMode, onWeather, cameraTurn, inSkyLab, skyLabTravel, onSkyLabArrival };
   const [error, setError] = useState(null);
   const [rendererAttempt, setRendererAttempt] = useState(0);
   const wasSceneHidden = useRef(sceneHidden);
@@ -491,6 +497,15 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
     const camera = new THREE.PerspectiveCamera(44, 1, .1, 260); const initialOffset = new THREE.Vector3(0, 12, 16).multiplyScalar(portrait ? 1.25 : 1); camera.position.copy(world.player.position).add(initialOffset);
     const controls = allowRunAndRotate(new OrbitControls(camera, renderer.domElement)); controls.target.set(0, 3.2, 11); controls.enableDamping = true; controls.dampingFactor = .07; controls.enablePan = false;
     controls.minDistance = 7; controls.maxDistance = 78; controls.minPolarAngle = .25; controls.maxPolarAngle = Math.PI / 2 - .09; controls.update();
+    let atLab = live.current.inSkyLab;
+    const placePlayer = (position, height, yaw) => {
+      world.player.position.set(position.x, height + .2, position.z);
+      world.player.rotation.y = yaw;
+      controls.target.set(position.x, height + 1.1, position.z);
+      camera.position.set(position.x + 10, height + 11, position.z + 13);
+      controls.update();
+    };
+    if (atLab) placePlayer(LAB_ARRIVAL, LAB_ORIGIN.y, Math.PI);
     const resize = () => {
       const { width, height } = container.getBoundingClientRect();
       renderer.setSize(width, height);
@@ -501,25 +516,51 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
     };
     const observer = new ResizeObserver(resize); observer.observe(container); resize();
     const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2(); let start;
-    const pointerdown = e => { renderer.domElement.focus({ preventScroll: true }); start = { x: e.clientX, y: e.clientY }; };
+    const pointerdown = e => {
+      if (e.button !== 0) return;
+      renderer.domElement.focus({ preventScroll: true });
+      start = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    };
     const pointerup = e => {
-      if (!start || live.current.paused || Math.hypot(start.x - e.clientX, start.y - e.clientY) > 6) return;
+      const tap = start;
+      start = null;
+      if (!isDungeonPortalTap(tap, e, live.current.paused, live.current.skyLabTravel)) return;
       const rect = renderer.domElement.getBoundingClientRect(); pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); raycaster.setFromCamera(pointer, camera);
-      const hit = raycaster.intersectObjects([...world.buildings, world.portal, world.castleDoor, world.marketStall, world.marketFood, world.marketPotions, ...world.npcs.map(n => n.group)], true)[0]; if (!hit) return;
+      const clickTargets = atLab
+        ? [world.skyLab.portal, ...world.skyLab.terminals]
+        : [...world.buildings, world.portal, world.castleDoor, world.marketStall, world.marketFood, world.marketPotions, world.skyLab.rocket, ...world.npcs.map(n => n.group)];
+      const hit = raycaster.intersectObjects(clickTargets, true)[0]; if (!hit) return;
       let object = hit.object; while (object && object.userData.site === undefined && object.userData.npc === undefined) object = object.parent;
       if (object?.userData.npc !== undefined) live.current.onTalk?.(object.userData.npc);
       else if (object) live.current.onOpen(object.userData.site);
     };
+    const cancelTap = () => { start = null; };
     renderer.domElement.addEventListener('pointerdown', pointerdown); renderer.domElement.addEventListener('pointerup', pointerup);
+    renderer.domElement.addEventListener('pointercancel', cancelTap);
     const lost = e => { e.preventDefault(); setError('lost'); };
     const restored = () => { setError(null); resize(); wake.current?.(); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
     renderer.domElement.addEventListener('webglcontextrestored', restored);
-    const down = e => { const k = e.key.toLowerCase(); if (!live.current.paused && !e.ctrlKey && !e.altKey && !e.metaKey && ['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k) && !e.target.closest('button,a,input,audio')) { if (k !== 'shift') e.preventDefault(); keys.current.add(k); } };
+    const down = e => { const k = e.key.toLowerCase(); if (!live.current.paused && !live.current.skyLabTravel && !e.ctrlKey && !e.altKey && !e.metaKey && ['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k) && !e.target.closest('button,a,input,audio')) { if (k !== 'shift') e.preventDefault(); keys.current.add(k); } };
     const up = e => keys.current.delete(e.key.toLowerCase()); const clear = () => keys.current.clear();
     renderer.domElement.addEventListener('keydown', down); renderer.domElement.addEventListener('blur', clear); window.addEventListener('keyup', up); window.addEventListener('blur', clear);
     const forward = new THREE.Vector3(), right = new THREE.Vector3(), movement = new THREE.Vector3(); const target = new THREE.Vector3(); const delta = new THREE.Vector3();
     let frame, previous = 0, clock = 0, environmentTime = 0, portalContact = false, castleContact = false, oldNear = -2, oldNearNpc = -2, lastWeatherReport = -1, oldZoom = live.current.zoom, oldReset = live.current.resetKey;
+    let flightTime = 0, handledLabTrip = null;
+    const endLabTravel = destination => {
+      atLab = destination === 'launch';
+      handledLabTrip = destination;
+      flightTime = 0;
+      world.skyLab.rocket.position.set(0, 0, 0);
+      world.skyLab.rocketSign.visible = true;
+      world.skyLab.plume.visible = false;
+      world.player.visible = true;
+      placePlayer(atLab ? LAB_ARRIVAL : ROCKET_ARRIVAL, atLab ? LAB_ORIGIN.y : 0, atLab ? Math.PI : Math.PI / 2);
+      keys.current.clear();
+      oldNear = -2; oldNearNpc = -2;
+      live.current.onSkyLabArrival?.(atLab);
+      renderer.domElement.focus({ preventScroll: true });
+    };
     const draw = time => {
       if (document.hidden || live.current.sceneHidden) { frame = 0; previous = 0; return; }
       if (live.current.suspendFrames) {
@@ -529,7 +570,38 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
         previous = 0;
         return;
       }
+      const dt = previous ? Math.min(sceneFrameDelta(time, previous), .04) : 0;
+      previous = time;
+      const labTrip = live.current.skyLabTravel;
+      if (!labTrip) handledLabTrip = null;
+      if (labTrip && labTrip !== handledLabTrip) {
+        controls.enabled = false;
+        keys.current.clear();
+        live.current.onWeather?.(0);
+        if (!live.current.paused) {
+          if (labTrip === 'return' || live.current.reduceMotion || live.current.ambientPaused) endLabTravel(labTrip);
+          else {
+            flightTime += dt;
+            const progress = THREE.MathUtils.smoothstep(flightTime, 0, 2.25);
+            const rocket = world.skyLab.rocket;
+            rocket.position.y = progress * (LAB_ORIGIN.y + 4.5);
+            rocket.position.z = THREE.MathUtils.smoothstep(progress, .91, 1) * (LAB_ARRIVAL.z - ROCKET_PAD.z);
+            world.skyLab.rocketSign.visible = false;
+            world.skyLab.plume.visible = true;
+            world.skyLab.plume.scale.y = 1 + .16 * Math.sin(flightTime * 38);
+            world.player.visible = false;
+            target.set(ROCKET_PAD.x, rocket.position.y + 2.4, ROCKET_PAD.z + rocket.position.z);
+            delta.subVectors(target, controls.target);
+            controls.target.copy(target); camera.position.add(delta);
+            if (progress >= 1) endLabTravel(labTrip);
+          }
+        }
+        controls.update(); renderer.render(scene, camera);
+        frame = requestAnimationFrame(draw);
+        return;
+      }
       if (live.current.villageArrival) {
+        atLab = false;
         const fromCastle = live.current.villageArrival === 'castle';
         const x = fromCastle ? CASTLE_ENTRANCE.x : PORTAL_ARRIVAL.x;
         const z = fromCastle ? CASTLE_ENTRANCE.z + 1.5 : PORTAL_ARRIVAL.z;
@@ -541,7 +613,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
         live.current.onVillageArrivalHandled?.();
       }
       const reducedMotion = live.current.reduceMotion, ambientPaused = live.current.ambientPaused;
-      const dt = Math.min((time - previous) / 1000 || 0, .04); previous = time; clock += dt;
+      clock += dt;
       if (oldMissionRound !== live.current.missionRound) { oldMissionRound = live.current.missionRound; celebrated = false; fireworks.stop(); }
       if (live.current.missionComplete && !live.current.paused && !ambientPaused && !celebrated) {
         celebrated = true;
@@ -553,7 +625,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
       previousReducedMotion = reducedMotion;
       if (!live.current.paused && !document.hidden && !reducedMotion && !ambientPaused) environmentTime += dt;
       dayNight.update(environmentTime);
-      const weatherState = weather.update(environmentTime, world.player.position, live.current.weatherEffects && !reducedMotion && !ambientPaused, live.current.weatherMode);
+      const weatherState = weather.update(environmentTime, world.player.position, !atLab && live.current.weatherEffects && !reducedMotion && !ambientPaused, live.current.weatherMode);
       if (clock - lastWeatherReport >= .4) { lastWeatherReport = clock; live.current.onWeather?.(!live.current.paused && weatherState.type === 'rain' ? weatherState.strength : 0); }
       dragon.update(environmentTime, ambientPaused || live.current.paused ? 0 : dt, reducedMotion);
       const k = keys.current; const movingX = Number(k.has('d') || k.has('arrowright')) - Number(k.has('a') || k.has('arrowleft')); const movingZ = Number(k.has('w') || k.has('arrowup')) - Number(k.has('s') || k.has('arrowdown'));
@@ -562,12 +634,13 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
         camera.getWorldDirection(forward); forward.y = 0; forward.normalize(); right.crossVectors(forward, camera.up).normalize();
         movement.copy(forward).multiplyScalar(movingZ).addScaledVector(right, movingX).normalize().multiplyScalar(dt * 4.2 * (isRunning(k) ? 1.8 : 1));
         const p = world.player.position; const oldX = p.x, oldZ = p.z;
-        if (canWalk(p.x + movement.x, p.z)) p.x += movement.x;
-        if (canWalk(p.x, p.z + movement.z)) p.z += movement.z;
+        const allowed = atLab ? canWalkSkyLab : canWalk;
+        if (allowed(p.x + movement.x, p.z)) p.x += movement.x;
+        if (allowed(p.x, p.z + movement.z)) p.z += movement.z;
         const displacement = Math.hypot(p.x - oldX, p.z - oldZ);
         walking = displacement > .001;
         if (walking) { const yaw = Math.atan2(movement.x, movement.z); world.player.rotation.y += Math.atan2(Math.sin(yaw - world.player.rotation.y), Math.cos(yaw - world.player.rotation.y)) * Math.min(1, dt * 14);
-          target.set(p.x, 1.1, p.z); delta.subVectors(target, controls.target).multiplyScalar(Math.min(1, dt * 2)); controls.target.add(delta); camera.position.add(delta);
+          target.set(p.x, atLab ? LAB_ORIGIN.y + 1.1 : 1.1, p.z); delta.subVectors(target, controls.target).multiplyScalar(Math.min(1, dt * 2)); controls.target.add(delta); camera.position.add(delta);
         }
       }
       world.limbs.forEach((limb, i) => { limb.rotation.x = walking ? Math.sin(clock * 10) * .65 * (i < 2 ? 1 : -1) * (i % 2 ? -1 : 1) : THREE.MathUtils.damp(limb.rotation.x, 0, 14, dt); });
@@ -595,27 +668,30 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
       }
       if (!reducedMotion && !ambientPaused) { world.crystal.rotation.y += dt * .45; world.crystal.position.y = 2.2 + Math.sin(clock * 1.4) * .1; world.fireflies.rotation.y += dt * .012; world.flames.forEach(f => { f.scale.y = 1 + Math.sin(clock * 9) * .18; }); }
       const p = world.player.position;
-      const touchingCastle = isCastleThreshold(p.x, p.z);
+      const touchingCastle = !atLab && isCastleThreshold(p.x, p.z);
       if (!live.current.paused && touchingCastle && !castleContact) { castleContact = true; live.current.onOpen(5); }
       if (!touchingCastle) castleContact = false;
-      const touchingPortal = Math.hypot(p.x - PORTAL.x, p.z - PORTAL.z) < 1.1;
-      if (!live.current.paused && touchingPortal && !portalContact) { portalContact = true; live.current.onOpen(4); }
+      const touchingPortal = atLab ? touchingLakePortal(p, LAB_PORTAL) : Math.hypot(p.x - PORTAL.x, p.z - PORTAL.z) < 1.1;
+      if (!live.current.paused && touchingPortal && !portalContact) { portalContact = true; live.current.onOpen(atLab ? LAB_RETURN_SITE : 4); }
       if (!touchingPortal) portalContact = false;
       let closestNpc = -1, closestDistance = 2.7;
       world.npcs.forEach((npc, index) => {
         const distance = Math.hypot(npc.group.position.x - p.x, npc.group.position.z - p.z);
-        if (distance < closestDistance) {
+        if (!atLab && distance < closestDistance) {
           closestNpc = index;
           closestDistance = distance;
         }
       });
-      const near = nearbySite(p.x, p.z, closestNpc >= 0 ? closestDistance : Infinity);
+      const labApp = atLab ? nearbySkyLabApp(p.x, p.z) : -1;
+      const near = atLab
+        ? labApp >= 0 ? labApp : nearLakePortal(p, LAB_PORTAL) ? LAB_RETURN_SITE : -1
+        : nearbySite(p.x, p.z, closestNpc >= 0 ? closestDistance : Infinity);
       if (near >= 0) closestNpc = -1;
       if (near !== oldNear) { oldNear = near; live.current.onNear(near); }
       if (closestNpc !== oldNearNpc) { oldNearNpc = closestNpc; live.current.onNearNpc?.(closestNpc); }
       if (live.current.cameraTurn !== oldCameraTurn) { camera.position.sub(controls.target).applyAxisAngle(verticalAxis, (live.current.cameraTurn - oldCameraTurn) * Math.PI / 6).add(controls.target); oldCameraTurn = live.current.cameraTurn; }
       if (live.current.zoom !== oldZoom) { camera.position.sub(controls.target).multiplyScalar(oldZoom / live.current.zoom).add(controls.target); oldZoom = live.current.zoom; }
-      if (live.current.resetKey !== oldReset) { controls.target.set(p.x, 1.1, p.z); camera.position.set(p.x + 13, 15, p.z + 18); oldReset = live.current.resetKey; }
+      if (live.current.resetKey !== oldReset) { controls.target.set(p.x, atLab ? LAB_ORIGIN.y + 1.1 : 1.1, p.z); camera.position.set(p.x + 13, atLab ? LAB_ORIGIN.y + 15 : 15, p.z + 18); oldReset = live.current.resetKey; }
       controls.enabled = !live.current.paused; controls.enableDamping = !reducedMotion; controls.update(); if (compassRef?.current) compassRef.current.style.transform = `rotate(${-controls.getAzimuthalAngle()}rad)`; renderer.render(scene, camera); frame = requestAnimationFrame(draw);
     };
     const resume = (returning = false) => {
@@ -630,7 +706,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
     return () => {
       live.current.onWeather?.(0); updateSigns.current = null; wake.current = null; document.removeEventListener('visibilitychange', visibility); cancelAnimationFrame(frame); observer.disconnect(); controls.dispose(); clear();
       renderer.domElement.removeEventListener('keydown', down); renderer.domElement.removeEventListener('blur', clear); window.removeEventListener('keyup', up); window.removeEventListener('blur', clear);
-      renderer.domElement.removeEventListener('pointerdown', pointerdown); renderer.domElement.removeEventListener('pointerup', pointerup); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.domElement.removeEventListener('webglcontextrestored', restored);
+      renderer.domElement.removeEventListener('pointerdown', pointerdown); renderer.domElement.removeEventListener('pointerup', pointerup); renderer.domElement.removeEventListener('pointercancel', cancelTap); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.domElement.removeEventListener('webglcontextrestored', restored);
       scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.map?.dispose(); m.alphaMap?.dispose(); m.dispose(); }); });
       renderer.dispose(); renderer.domElement.remove();
     };

@@ -1,5 +1,6 @@
 import { setTouchMovement } from './components/touchMovement';
 import TouchInteract from './components/TouchInteract';
+import { LAB_APPS, LAB_RETURN_SITE, ROCKET_SITE, labAppUrl } from './components/skyLabNavigation';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Compass, Volume2, VolumeX, BookOpen, ArrowUpRight, X, Footprints, Eye, EyeOff, RotateCcw, RotateCw, Accessibility, Github, Mail, Phone, Linkedin, Instagram } from 'lucide-react';
 import { projetos, textos, titulosTextos } from './content';
@@ -12,6 +13,7 @@ import { MarketStall } from './components/MarketStalls';
 import ReadingPortfolio from './components/ReadingPortfolio';
 import PortalArtwork from './components/PortalArtwork';
 import CampaignNavigation from './components/CampaignNavigation';
+import MapControlGuide from './components/MapControlGuide';
 import VillagerSpeech from './audio/VillagerSpeech';
 import { VILLAGER_VOICES } from './audio/villagerClips';
 import { LAKE_GUIDE_VOICES } from './audio/lakeGuideVoices';
@@ -298,6 +300,14 @@ export default function App() {
   const closeAudioPanel = useCallback(() => setAudioPanelOpen(false), []);
   const [conversation, setConversation] = useState(null);
   const [nearNpc, setNearNpc] = useState(-1);
+  const [inSkyLab, setInSkyLab] = useState(false);
+  const [skyLabTravel, setSkyLabTravel] = useState(null);
+  const skyLabTrip = useRef(null);
+  const finishSkyLabTravel = useCallback(atLab => {
+    skyLabTrip.current = null;
+    setSkyLabTravel(null);
+    setInSkyLab(atLab);
+  }, []);
   const [speaking, setSpeaking] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState('');
   const [audioNotice, setAudioNotice] = useState('');
@@ -314,6 +324,11 @@ export default function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [readingMenuOpen, setReadingMenuOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 800);
   const [near, setNear] = useState(-1);
+  const labAppNear = LAB_APPS.find(app => app.site === near);
+  const nearLabel = near === ROCKET_SITE ? (en ? 'Board the FS Lab rocket' : 'Embarcar no foguete FS Lab')
+    : near === LAB_RETURN_SITE ? (en ? 'Return to village' : 'Voltar à vila')
+    : labAppNear ? (en ? `Open ${labAppNear.name}` : `Abrir ${labAppNear.name}`)
+      : near >= 0 ? `${en ? 'Enter' : 'Entrar'}: ${activePlaces[near]?.name}` : '';
   const [resetKey, setResetKey] = useState(0);
   const [villageArrival, setVillageArrival] = useState(null);
   const [weatherMode, setWeatherMode] = useState('auto');
@@ -339,6 +354,26 @@ export default function App() {
     if (preferences.current.master && preferences.current.interactions) effects.current.parchment(cue);
   }, []);
   const open = useCallback(i => {
+    if (skyLabTrip.current) return;
+    if (i === ROCKET_SITE || i === LAB_RETURN_SITE) {
+      if ((i === ROCKET_SITE) === inSkyLab) return;
+      const destination = i === ROCKET_SITE ? 'launch' : 'return';
+      skyLabTrip.current = destination;
+      keys.current.clear();
+      speech.current.stop();
+      setConversation(null);
+      setNear(-1);
+      setNearNpc(-1);
+      setSkyLabTravel(destination);
+      return;
+    }
+    const app = LAB_APPS.find(entry => entry.site === i);
+    if (app && inSkyLab) {
+      keys.current.clear();
+      window.open(labAppUrl(app), '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (inSkyLab || app) return;
     if (i === 5) { keys.current.clear(); setConversation(null); setNear(-1); setInThrone(true); return; }
     speech.current.stop();
     setConversation(null);
@@ -347,7 +382,7 @@ export default function App() {
     setSelected(i);
     playParchment('open');
     if (i < 4) setVisited(visited => [...new Set([...visited, i])]);
-  }, [playParchment]);
+  }, [inSkyLab, playParchment]);
   const finishParchment = useCallback(() => {
     const exit = parchmentExit.current;
     if (!exit) return;
@@ -775,7 +810,7 @@ export default function App() {
       </div>
 
         <div className="viewport" aria-label={en ? '3D portfolio village' : 'Vilarejo tridimensional do portfólio'}>
-          <Suspense fallback={<div className="scene-loading">{en ? 'Lighting the village lanterns…' : 'Acendendo as lanternas da vila…'}</div>}><VillageScene language={language} weatherMode={weatherMode} weatherEffects={accessibility.weatherEffects} onWeather={strength => effects.current.setWeather?.(strength)} keys={keys} compassRef={compassDial} suspendFrames={selected !== null} sceneHidden={inOmega || inDungeon || inThrone || inLake || inRuins || inCursedCastle} paused={selected !== null || anyPanelOpen || inOmega || inDungeon || inThrone || inLake || inRuins || inCursedCastle} reduceMotion={reduceMotion} ambientPaused={accessibility.pauseScene} cameraTurn={cameraTurn} onOpen={open} onNear={setNear} onTalk={talk} onNearNpc={setNearNpc} talkingNpc={conversation?.index} zoom={zoom} resetKey={resetKey} villageArrival={villageArrival} onVillageArrivalHandled={() => setVillageArrival(null)} missionRound={missionRound} missionComplete={missionComplete && !celebrationDone.current} onFirework={stage => { if (preferences.current.master && preferences.current.interactions) effects.current.firework(stage); }} onCelebrate={() => { celebrationDone.current = true; }} /></Suspense>
+          <Suspense fallback={<div className="scene-loading">{en ? 'Lighting the village lanterns…' : 'Acendendo as lanternas da vila…'}</div>}><VillageScene inSkyLab={inSkyLab} skyLabTravel={skyLabTravel} onSkyLabArrival={finishSkyLabTravel} language={language} weatherMode={weatherMode} weatherEffects={accessibility.weatherEffects} onWeather={strength => effects.current.setWeather?.(strength)} keys={keys} compassRef={compassDial} suspendFrames={selected !== null} sceneHidden={inOmega || inDungeon || inThrone || inLake || inRuins || inCursedCastle} paused={selected !== null || anyPanelOpen || inOmega || inDungeon || inThrone || inLake || inRuins || inCursedCastle} reduceMotion={reduceMotion} ambientPaused={accessibility.pauseScene} cameraTurn={cameraTurn} onOpen={open} onNear={setNear} onTalk={talk} onNearNpc={setNearNpc} talkingNpc={conversation?.index} zoom={zoom} resetKey={resetKey} villageArrival={villageArrival} onVillageArrivalHandled={() => setVillageArrival(null)} missionRound={missionRound} missionComplete={missionComplete && !celebrationDone.current} onFirework={stage => { if (preferences.current.master && preferences.current.interactions) effects.current.firework(stage); }} onCelebrate={() => { celebrationDone.current = true; }} /></Suspense>
           {conversation && <section className="npc-dialogue" aria-label={`${en ? 'Conversation with' : 'Conversa com'} ${activeVillagers[conversation.index].name}`} tabIndex={-1} ref={npcPanel}>
             <div className="npc-dialogue-heading"><span className="npc-avatar" style={{ background: activeVillagers[conversation.index].color }}>{activeVillagers[conversation.index].name[0]}</span><div><h2>{activeVillagers[conversation.index].name}</h2><small>{activeVillagers[conversation.index].role}</small></div><button onClick={endConversation} aria-label={en ? 'End conversation' : 'Encerrar conversa'}><X size={18} /></button></div>
             <p aria-live="polite">{activeVillagers[conversation.index].lines[conversation.line]}</p>
@@ -783,19 +818,30 @@ export default function App() {
             <small className="npc-voice-note">{voiceNotice || (!sound || !audioSettings.voices ? (en ? 'Enable NPC voices in audio settings.' : 'Ative as vozes dos NPCs nas configurações de áudio.') : (en ? 'American English voice' : `Voz ${VILLAGER_VOICES[activeVillagers[conversation.index].name].gender === 'female' ? 'feminina' : 'masculina'} · ${VILLAGER_VOICES[activeVillagers[conversation.index].name].tone.toLowerCase()}`))}</small>
           </section>}
           {!conversation && selected === null && (near >= 0 || nearNpc >= 0) && <div className="village-actions">
-            {near >= 0 && <button className="village-enter" onClick={() => open(near)}>{en ? 'Enter' : 'Entrar'}: {activePlaces[near].name} <kbd>E</kbd></button>}
+            {near >= 0 && <button className="village-enter" onClick={() => open(near)}>{nearLabel} <kbd>E</kbd></button>}
             {nearNpc >= 0 && <button className="villager-talk" onClick={() => talk(nearNpc)}>{en ? 'Talk to' : 'Conversar com'} {activeVillagers[nearNpc].name} <kbd>E</kbd></button>}
           </div>}
-          <div className="scene-guide">
+          {skyLabTravel && <div className="village-actions sky-lab-flight" role="status">{en ? 'Traveling…' : 'Em trânsito…'}</div>}
+          {inSkyLab ? <MapControlGuide language={language} scene="skyLab" /> : <div className="scene-guide">
             <div className="scene-caption"><span className="live-dot" /> {en ? 'CREATORS VILLAGE' : 'VILA DOS CRIADORES'}</div>
             <div className="walk-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> {en ? 'or arrow keys to walk' : 'ou setas para passear'} {' '}<kbd>Shift</kbd> {en ? 'to run' : 'para correr'}</span><span className="keyboard-guide"><kbd>E</kbd> {en ? 'Interaction' : 'Interação'}</span><span className="touch-guide">{en ? 'Tap to interact' : 'Toque para interagir'}</span></div>
-          </div>
+          </div>}
           <div className="compass" aria-label={en ? 'Compass: the arrow indicates camera direction' : 'Bússola: a seta indica a direção da câmera'}><span className="compass-north">N</span><div className="compass-face"><span className="compass-cardinal east">{en ? 'E' : 'L'}</span><span className="compass-cardinal south">S</span><span className="compass-cardinal west">{en ? 'W' : 'O'}</span><svg className="compass-needle" ref={compassDial} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L26 22 L20 19 L14 22 Z" fill="#e2b76c"/><path d="M20 37 L14 18 L20 21 L26 18 Z" fill="#849a9d"/><circle cx="20" cy="20" r="2.1" fill="#f1e4c7"/></svg></div></div>
-          <div className="camera-tools"><button className="weather-control" type="button" disabled={!accessibility.weatherEffects || reduceMotion || accessibility.pauseScene} title={!accessibility.weatherEffects || reduceMotion || accessibility.pauseScene ? (en ? 'Enable weather and animation in accessibility settings.' : 'Ative o clima e as animações nas configurações de acessibilidade.') : undefined} onClick={() => setWeatherMode(mode => weatherModes[(weatherModes.indexOf(mode) + 1) % weatherModes.length])} aria-label={`${en ? 'Change weather' : 'Alterar clima'}: ${weatherLabels[weatherModes.indexOf(weatherMode)]}`}><span aria-hidden="true">&#9729;</span> {en ? 'Weather' : 'Clima'}: {weatherLabels[weatherModes.indexOf(weatherMode)]}</button><button onClick={() => setResetKey(v => v + 1)}>{en ? 'Focus character' : 'Focar personagem'}</button><div className="camera-rotation"><button onClick={() => setCameraTurn(v => v - 1)} aria-label={en ? 'Rotate camera left' : 'Girar câmera para a esquerda'}><RotateCcw size={18} /></button><button onClick={() => setCameraTurn(v => v + 1)} aria-label={en ? 'Rotate camera right' : 'Girar câmera para a direita'}><RotateCw size={18} /></button></div><div className="zoom"><button onClick={() => setZoom(z => Math.min(2, z + .2))} aria-label={en ? 'Zoom in' : 'Aproximar'}>+</button><button onClick={() => setZoom(z => Math.max(.5, z - .2))} aria-label={en ? 'Zoom out' : 'Afastar'}>−</button></div></div>
+          <div className="camera-tools"><button className="weather-control" type="button" disabled={inSkyLab || !accessibility.weatherEffects || reduceMotion || accessibility.pauseScene} title={inSkyLab ? (en ? 'Weather is available in the village.' : 'O clima pode ser alterado na vila.') : !accessibility.weatherEffects || reduceMotion || accessibility.pauseScene ? (en ? 'Enable weather and animation in accessibility settings.' : 'Ative o clima e as animações nas configurações de acessibilidade.') : undefined} onClick={() => setWeatherMode(mode => weatherModes[(weatherModes.indexOf(mode) + 1) % weatherModes.length])} aria-label={`${en ? 'Change weather' : 'Alterar clima'}: ${weatherLabels[weatherModes.indexOf(weatherMode)]}`}><span aria-hidden="true">&#9729;</span> {en ? 'Weather' : 'Clima'}: {weatherLabels[weatherModes.indexOf(weatherMode)]}</button><button onClick={() => setResetKey(v => v + 1)}>{en ? 'Focus character' : 'Focar personagem'}</button><div className="camera-rotation"><button onClick={() => setCameraTurn(v => v - 1)} aria-label={en ? 'Rotate camera left' : 'Girar câmera para a esquerda'}><RotateCcw size={18} /></button><button onClick={() => setCameraTurn(v => v + 1)} aria-label={en ? 'Rotate camera right' : 'Girar câmera para a direita'}><RotateCw size={18} /></button></div><div className="zoom"><button onClick={() => setZoom(z => Math.min(2, z + .2))} aria-label={en ? 'Zoom in' : 'Aproximar'}>+</button><button onClick={() => setZoom(z => Math.max(.5, z - .2))} aria-label={en ? 'Zoom out' : 'Afastar'}>−</button></div></div>
         </div>
-        <div className="touch-controls" role="group" aria-label={en ? 'Walking controls' : 'Controles de caminhada'}>{[['↑','w','para frente'],['←','a','para a esquerda'],['↓','s','para trás'],['→','d','para a direita']].map(([label, key, direction]) => <button key={key} aria-label={en ? ({ w: 'Walk forward', a: 'Walk left', s: 'Walk backward', d: 'Walk right' }[key]) : `Caminhar ${direction}`} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setTouchMovement(keys.current, key, true); }} onPointerUp={() => setTouchMovement(keys.current, key, false)} onPointerCancel={() => setTouchMovement(keys.current, key, false)} onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setTouchMovement(keys.current, key, true); } }} onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') setTouchMovement(keys.current, key, false); }} onBlur={() => setTouchMovement(keys.current, key, false)} onLostPointerCapture={() => setTouchMovement(keys.current, key, false)}>{label}</button>)}<TouchInteract language={language} onInteract={() => { if (nearNpc >= 0) talk(nearNpc); else if (near >= 0) open(near); }} disabled={anyPanelOpen || selected !== null || Boolean(conversation) || (nearNpc < 0 && near < 0)} /></div>
+        <div className="touch-controls" role="group" aria-label={en ? 'Walking controls' : 'Controles de caminhada'}>{[['↑','w','para frente'],['←','a','para a esquerda'],['↓','s','para trás'],['→','d','para a direita']].map(([label, key, direction]) => <button key={key} disabled={Boolean(skyLabTravel)} aria-label={en ? ({ w: 'Walk forward', a: 'Walk left', s: 'Walk backward', d: 'Walk right' }[key]) : `Caminhar ${direction}`} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setTouchMovement(keys.current, key, true); }} onPointerUp={() => setTouchMovement(keys.current, key, false)} onPointerCancel={() => setTouchMovement(keys.current, key, false)} onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setTouchMovement(keys.current, key, true); } }} onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') setTouchMovement(keys.current, key, false); }} onBlur={() => setTouchMovement(keys.current, key, false)} onLostPointerCapture={() => setTouchMovement(keys.current, key, false)}>{label}</button>)}<TouchInteract language={language} onInteract={() => { if (nearNpc >= 0) talk(nearNpc); else if (near >= 0) open(near); }} disabled={anyPanelOpen || selected !== null || Boolean(skyLabTravel) || Boolean(conversation) || (nearNpc < 0 && near < 0)} /></div>
+        {inSkyLab ? <nav className="sky-lab-apps" aria-label={en ? 'FS Lab applications' : 'Aplicações do FS Lab'}>
+          {LAB_APPS.map(app => <a key={app.site} href={labAppUrl(app)} target="_blank" rel="noreferrer">
+            <span><strong>{app.name}</strong><small>{en ? app.en : app.pt}</small></span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </a>)}
+          <button type="button" onClick={() => open(LAB_RETURN_SITE)} disabled={Boolean(skyLabTravel) || anyPanelOpen}>
+            {en ? 'Return to village' : 'Voltar à vila'}
+          </button>
+        </nav> : <>
         {missionComplete ? <div className="quest quest-complete"><div><small>{en ? 'JOURNEY COMPLETE' : 'JORNADA CONCLUÍDA'}</small><p>{en ? 'Thank you for visiting the village!' : 'Obrigado por conhecer a vila!'}</p><button className="restart-mission" onClick={restartMission}><RotateCcw size={15} /> {en ? 'Restart' : 'Recomeçar'}</button></div></div> : <div className="quest"><span className="quest-icon"><Footprints size={20} /></span><div><small>{en ? 'YOUR QUEST' : 'SUA MISSÃO'}</small><p>{en ? 'Discover the stories of this village' : 'Conhecer as histórias desta vila'}</p><div className="progress" role="progressbar" aria-label={en ? 'Destinations explored' : 'Destinos explorados'} aria-valuemin={0} aria-valuemax={4} aria-valuenow={visited.length}>{activePlaces.slice(0, 4).map((p, i) => <i key={p.name} className={visited.includes(i) ? 'done' : ''} />)}</div></div><strong>{visited.length}<span> / 4</span></strong></div>}
         <nav className="destinations" aria-label={en ? 'Village destinations' : 'Destinos da vila'}>{activePlaces.slice(0, 4).map((p, i) => <button key={p.name} aria-label={`${en ? 'Enter' : 'Entrar'}: ${p.section}`} onClick={() => open(i)}><span className="destination-icon">{p.icon}</span><span><small>0{i + 1} / {visited.includes(i) ? (en ? 'EXPLORED' : 'EXPLORADO') : p.name.split(' ')[0].toUpperCase()}</small><strong>{p.section}</strong></span><ArrowUpRight size={17} /></button>)}</nav>
+        </>}
       </>}
       </div>
     </main>

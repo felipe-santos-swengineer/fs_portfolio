@@ -6,12 +6,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { facePlayer } from './facePlayer';
 import { allowRunAndRotate } from './runAndRotate';
 import { addFaceDetails, createAdventurer } from './VillageScene';
-import { dungeonPortalLabel } from './dungeonI18n';
 import './Lake.css';
 
 import { createLakeBoat } from './lakeBoat';
 import { BOARDING_DISTANCE, BOAT_MOORING, dockLanding } from './lakeDock';
-import { LAKE_PORTAL_Z, nearLakePortal, touchingLakePortal } from './lakePortal';
+import { createReturnPortal, LAKE_PORTAL_Z, nearLakePortal, touchingLakePortal } from './lakePortal';
 import lakeGuide from './lakeGuide.json';
 import LakeGuideDialogue from './LakeGuideDialogue';
 import MapControlGuide from './MapControlGuide';
@@ -332,19 +331,9 @@ export default function Lake({ campaignNavigation, language, paused, reduceMotio
     foam.rotation.x=-Math.PI/2; foam.scale.set(2.1,.55,1); foam.position.set(0,.08,1.5); falls.add(foam);
     const butterflies=[]; for(let i=0;i<7;i++){const butterfly=new THREE.Group();scene.add(butterfly); const left=add(butterfly,new THREE.SphereGeometry(.15,8,6),i%2?'#e8bb67':'#e7a2aa',-.12,0,0), right=add(butterfly,new THREE.SphereGeometry(.15,8,6),i%2?'#e8bb67':'#e7a2aa',.12,0,0);left.scale.set(1,.35,1.4);right.scale.set(1,.35,1.4); butterflies.push({butterfly,left,right,phase:i*1.9});}
     const soundTicks={};
-    // Return portal at the start of the dock.
-    const portal=new THREE.Group(); portal.position.set(0,0,LAKE_PORTAL_Z); scene.add(portal);
-    add(portal,new THREE.CylinderGeometry(2.1,2.1,.25,24),'#4a5268',0,.3,0);
-    const arch=add(portal,new THREE.TorusGeometry(1.65,.2,12,40),'#86c9e7',0,2.25,0);
-    arch.material.emissive=new THREE.Color('#86c9e7'); arch.material.emissiveIntensity=1.1;
-    const surface=new THREE.Mesh(new THREE.CircleGeometry(1.46,40),new THREE.MeshBasicMaterial({color:'#5b8fd5',transparent:true,opacity:.8,side:THREE.DoubleSide})); surface.position.set(0,2.25,0); portal.add(surface);
-    const portalLight=new THREE.PointLight('#78aaff',14,8); portalLight.position.set(0,2,1); portal.add(portalLight);
-    const labelCanvas=document.createElement('canvas'); labelCanvas.width=512; labelCanvas.height=128;
-    const labelContext=labelCanvas.getContext('2d');
-    const labelTexture=new THREE.CanvasTexture(labelCanvas); labelTexture.colorSpace=THREE.SRGBColorSpace;
-    const label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture}));
-    portalSignRef.current=lang=>{ labelContext.fillStyle='#201d20'; labelContext.fillRect(0,0,512,128); labelContext.strokeStyle='#8ecce4'; labelContext.lineWidth=5; labelContext.strokeRect(4,4,504,120); labelContext.fillStyle='#f4e3c2'; labelContext.textAlign='center'; labelContext.font='bold 34px sans-serif'; labelContext.fillText(dungeonPortalLabel(lang),256,78); labelTexture.needsUpdate=true; };
-    portalSignRef.current(state.current.language); label.position.set(0,4.8,LAKE_PORTAL_Z); label.scale.set(5,1.25,1); scene.add(label);
+    const { portal, setLanguage: setPortalLanguage, texture: labelTexture } = createReturnPortal(scene, 0, 0, LAKE_PORTAL_Z);
+    portalSignRef.current = setPortalLanguage;
+    setPortalLanguage(state.current.language);
     add(scene, new THREE.BoxGeometry(4,.35,9), '#8b6948', 0,.15,17.5);
     for (let z=13.3; z<22; z+=.8) add(scene,new THREE.BoxGeometry(3.9,.08,.08),'#614832',0,.35,z);
     [-1.8,1.8].forEach(x => [14,17,20].forEach(z => add(scene,new THREE.CylinderGeometry(.13,.13,1.4,8),'#68472f',x,-.1,z)));

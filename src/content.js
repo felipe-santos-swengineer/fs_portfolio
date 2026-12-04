@@ -27,6 +27,17 @@ import montenegroOportunidades from './assets/images/montenegro-oportunidades.we
 import montenegroResultados from './assets/images/montenegro-resultados.webp';
 export const projetos = [
     {
+      id: 12,
+      titulo: "Oficinexo",
+      contexto: "Portal de ferramentas gratuitas em português",
+      desafio: "Reunir utilitários do dia a dia que funcionem diretamente no navegador.",
+      descricao: "O Oficinexo reúne calculadoras, geradores de QR Code e de senhas, além de ferramentas para trabalhar com imagens e PDFs. O processamento acontece no próprio navegador, sem enviar os arquivos a um servidor.",
+      tecnologias: "Astro, TypeScript",
+      imagens: [],
+      github: "https://github.com/felipe-santos-swengineer/oficinexo",
+      link: "https://oficinexo.fslab.com.br/",
+    },
+    {
       id: 2,
       titulo: "Vitrine Funcap",
       contexto: "Participação no desenvolvimento front-end",
@@ -120,7 +131,7 @@ export const projetos = [
         "Prévia simulada da etapa que compara o convite com a ficha e identifica um endereço sem confirmação.",
       ],
       github: "https://github.com/felipe-santos-swengineer/ia-learning",
-      link: "https://felipe-santos-swengineer.github.io/ia-learning/#mission",
+      link: "https://ia-learning.fslab.com.br/#mission",
     },
     {
       id: 9,
@@ -131,7 +142,7 @@ export const projetos = [
       tecnologias: "Next.js, React, TypeScript, Three.js, Canvas 2D",
       imagens: [freelancerCommerce, freelancerDashboard],
       github: "https://github.com/felipe-santos-swengineer/freelancer-vitrine",
-      link: "https://felipe-santos-swengineer.github.io/freelancer-vitrine/",
+      link: "https://freelancer-vitrine.fslab.com.br/",
     },
     {
       id: 8,

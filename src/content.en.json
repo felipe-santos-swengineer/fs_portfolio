@@ -1,6 +1,12 @@
 {
   "projetos": [
     {
+      "titulo": "Oficinexo",
+      "contexto": "Free online tools in Brazilian Portuguese",
+      "desafio": "Bring everyday utilities together in a site that runs directly in the browser.",
+      "descricao": "Oficinexo brings together calculators, QR code and password generators, and tools for working with images and PDFs. The browser handles the processing locally, so files stay on the device."
+    },
+    {
       "titulo": "Funcap Showcase",
       "contexto": "Participation in front-end development",
       "tecnologias": "React and Node.js in the first version; Laravel in a later stage",

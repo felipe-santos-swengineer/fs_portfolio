@@ -130,22 +130,24 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
         <ProfessionalLinks en={en} />
       </div>
       <div className="editorial-stack">
-        <div className="editorial-stack-heading">
-          <h2><Code2 size={20} aria-hidden="true" />{en ? 'Technologies' : 'Tecnologias'}</h2>
-          <button type="button" className="editorial-effects-toggle"
-            onClick={() => setEffectsPaused(paused => !paused)}>
-            {effectsPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-            {effectsPaused ? (en ? 'Resume effects' : 'Retomar efeitos') : (en ? 'Pause effects' : 'Pausar efeitos')}
-          </button>
-        </div>
-        <Suspense fallback={null}>
-          <div className="editorial-stack-viewport">
-            <div className="editorial-stack-track">
-              <TechnologyIcons />
-              <div className="editorial-stack-repeat" aria-hidden="true"><TechnologyIcons /></div>
-            </div>
+        <div className="editorial-stack-screen">
+          <div className="editorial-stack-heading">
+            <h2><Code2 size={20} aria-hidden="true" />{en ? 'Technologies' : 'Tecnologias'}</h2>
+            <button type="button" className="editorial-effects-toggle"
+              onClick={() => setEffectsPaused(paused => !paused)}>
+              {effectsPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+              {effectsPaused ? (en ? 'Resume effects' : 'Retomar efeitos') : (en ? 'Pause effects' : 'Pausar efeitos')}
+            </button>
           </div>
-        </Suspense>
+          <Suspense fallback={null}>
+            <div className="editorial-stack-viewport">
+              <div className="editorial-stack-track">
+                <TechnologyIcons />
+                <div className="editorial-stack-repeat" aria-hidden="true"><TechnologyIcons /></div>
+              </div>
+            </div>
+          </Suspense>
+        </div>
       </div>
     </section>
 

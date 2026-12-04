@@ -121,8 +121,8 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
         <p className="editorial-role">{en ? 'Software Engineer · Full-stack Developer' : 'Engenheiro de Software · Desenvolvedor Full-stack'}</p>
         <h1 id="editorial-name">Felipe <span>Santos</span></h1>
         <p className="editorial-lead">{en
-          ? 'I build web applications across the stack, from user interfaces to API integrations and relational databases.'
-          : 'Desenvolvo aplicações web de ponta a ponta, da interface à integração de APIs e a bancos de dados relacionais.'}</p>
+          ? 'I build web and mobile applications across the stack, from user interfaces to API integrations and relational databases.'
+          : 'Desenvolvo aplicações web e mobile de ponta a ponta, da interface à integração de APIs e a bancos de dados relacionais.'}</p>
         <div className="editorial-hero-actions">
           <a className="editorial-primary" href="#reading-section-2">{en ? 'View projects' : 'Ver projetos'} <ArrowDownRight size={19} aria-hidden="true" /></a>
           <a className="editorial-secondary" href="#reading-section-3">{en ? 'Get in touch' : 'Entrar em contato'} <ArrowUpRight size={17} aria-hidden="true" /></a>

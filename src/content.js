@@ -25,18 +25,9 @@ import chatIaLocalConversa from './assets/images/chat-ia-local-conversa.webp';
 import montenegroInicio from './assets/images/montenegro-inicio.webp';
 import montenegroOportunidades from './assets/images/montenegro-oportunidades.webp';
 import montenegroResultados from './assets/images/montenegro-resultados.webp';
+import oficinexoCatalogo from './assets/images/oficinexo-catalogo.webp';
+import oficinexoPorcentagem from './assets/images/oficinexo-porcentagem.webp';
 export const projetos = [
-    {
-      id: 12,
-      titulo: "Oficinexo",
-      contexto: "Portal de ferramentas gratuitas em português",
-      desafio: "Reunir utilitários do dia a dia que funcionem diretamente no navegador.",
-      descricao: "O Oficinexo reúne calculadoras, geradores de QR Code e de senhas, além de ferramentas para trabalhar com imagens e PDFs. O processamento acontece no próprio navegador, sem enviar os arquivos a um servidor.",
-      tecnologias: "Astro, TypeScript",
-      imagens: [],
-      github: "https://github.com/felipe-santos-swengineer/oficinexo",
-      link: "https://oficinexo.fslab.com.br/",
-    },
     {
       id: 2,
       titulo: "Vitrine Funcap",
@@ -67,6 +58,21 @@ export const projetos = [
         "Página de resultados de fomento, com filtros, resultados publicados e links para baixar documentos.",
       ],
       link: "https://plataformamontenegro.com.br/",
+    },
+    {
+      id: 12,
+      titulo: "Oficinexo",
+      contexto: "Portal de ferramentas gratuitas em português",
+      desafio: "Reunir utilitários do dia a dia que funcionem diretamente no navegador.",
+      descricao: "O Oficinexo reúne calculadoras, geradores de QR Code e de senhas, além de ferramentas para trabalhar com imagens e PDFs. O processamento acontece no próprio navegador, sem enviar os arquivos a um servidor.",
+      tecnologias: "Astro, TypeScript",
+      imagens: [oficinexoCatalogo, oficinexoPorcentagem],
+      imagensAlt: [
+        "Prévia simulada do catálogo do Oficinexo, com busca e cartões de ferramentas.",
+        "Prévia simulada da calculadora do Oficinexo, mostrando que 15% de 200 é 30.",
+      ],
+      github: "https://github.com/felipe-santos-swengineer/oficinexo",
+      link: "https://oficinexo.fslab.com.br/",
     },
     {
       id: 4,

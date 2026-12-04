@@ -1,12 +1,6 @@
 {
   "projetos": [
     {
-      "titulo": "Oficinexo",
-      "contexto": "Free online tools in Brazilian Portuguese",
-      "desafio": "Bring everyday utilities together in a site that runs directly in the browser.",
-      "descricao": "Oficinexo brings together calculators, QR code and password generators, and tools for working with images and PDFs. The browser handles the processing locally, so files stay on the device."
-    },
-    {
       "titulo": "Funcap Showcase",
       "contexto": "Participation in front-end development",
       "tecnologias": "React and Node.js in the first version; Laravel in a later stage",
@@ -23,6 +17,16 @@
       "contexto": "Contributed to the development of Funcap’s funding portal",
       "desafio": "Bring Funcap's funding opportunities, calls for proposals and results together in one portal.",
       "descricao": "Plataforma Montenegro brings together Funcap's funding services and information. Researchers, institutions and businesses can search for opportunities by title or call number, check deadlines and access proposal submission.\n\nThe platform also publishes selection results, provides PDF documents and offers access to transparency information and user portals."
+    },
+    {
+      "titulo": "Oficinexo",
+      "contexto": "Free online tools in Brazilian Portuguese",
+      "desafio": "Bring everyday utilities together in a site that runs directly in the browser.",
+      "descricao": "Oficinexo brings together calculators, QR code and password generators, and tools for working with images and PDFs. The browser handles the processing locally, so files stay on the device.",
+      "imagensAlt": [
+        "Simulated preview of the Oficinexo catalog with a search field and tool cards.",
+        "Simulated preview of the Oficinexo calculator showing that 15% of 200 is 30."
+      ]
     },
     {
       "titulo": "Chronos-UFC",

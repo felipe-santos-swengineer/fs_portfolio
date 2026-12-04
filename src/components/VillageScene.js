@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { allowRunAndRotate } from './runAndRotate';
-import { ENGLISH_VILLAGE_SIGNS, SITES, PORTAL, PORTAL_ARRIVAL, CASTLE_ENTRANCE, isCastleThreshold, canWalk, nearbySite, overlapsRoad } from './villageNavigation';
+import { ENGLISH_VILLAGE_SIGNS, SITES, PORTAL, PORTAL_ARRIVAL, CASTLE_ENTRANCE, MARKET_HALF_WIDTH, isCastleThreshold, canWalk, nearbySite, overlapsRoad } from './villageNavigation';
 import { VILLAGERS, createWalkingGraph, randomRoute, advanceVillager } from './villagers';
 import { createDragon, createDayNight } from './VillageAtmosphere';
 import { createMissionFireworks } from './MissionFireworks';
@@ -160,10 +160,11 @@ export function createVillage(scene) {
   };
   for (let x=-18;x<=18;x++) for (const z of [-32.5,14.5]) { if (z>0 && Math.abs(x)<2) continue; addStone(1,.7,.7,'#33424b',x,.08,z,0); }
   for (let z=-31;z<=13;z++) for (const x of [-18.5,18.5]) {
-    if (x > 0 && Math.abs(z) < 3) continue;
+    if (x > 0 && Math.abs(z) < MARKET_HALF_WIDTH) continue;
     addStone(1,.7,.7,'#2c3b43',x,.08,z,Math.PI/2);
   }
   for (let x = -17; x <= 17; x++) for (let z = -20; z <= 13; z++) {
+    if (x === 17 && Math.abs(z) < MARKET_HALF_WIDTH) continue;
     if ((Math.abs(x) <= 1 || Math.abs(z) <= 1 || (Math.abs(z - 9) < 1 && Math.abs(x) < 10)) && Math.hypot(x, z) > 1.8) {
       addStone(.95, .1, .92, (x + z) % 3 ? '#948b78' : '#a79b86', x, .16, z, Math.sin(x * 4 + z) * .08);
     }
@@ -317,7 +318,7 @@ export function createVillage(scene) {
   // A compact plaza is centered at the end of the eastern road.
   const market = new THREE.Group(); market.name = 'Mercado da vila'; scene.add(market);
   const plazaGeometry=new THREE.BoxGeometry(.92,.045,.92);const plazaMaterial=material('#65716b');const tiles=[];
-  for(let x=18;x<=30;x++)for(let z=-8;z<=8;z++){const t=new THREE.Object3D();t.position.set(x,.12,z);t.rotation.y=Math.sin(x*3+z)*.04;t.updateMatrix();tiles.push(t.matrix.clone());}
+  for(let x=17;x<=30;x++)for(let z=-Math.floor(MARKET_HALF_WIDTH);z<MARKET_HALF_WIDTH;z++){const t=new THREE.Object3D();t.position.set(x,.12,z);t.rotation.y=Math.sin(x*3+z)*.04;t.updateMatrix();tiles.push(t.matrix.clone());}
   const paving=new THREE.InstancedMesh(plazaGeometry,plazaMaterial,tiles.length);tiles.forEach((matrix,i)=>paving.setMatrixAt(i,matrix));paving.instanceMatrix.needsUpdate=true;paving.receiveShadow=true;paving.computeBoundingSphere();market.add(paving);
   const stall=(z,colors)=>{
     const stand=new THREE.Group();stand.position.set(28,0,z);stand.rotation.y=-Math.PI/2;market.add(stand);

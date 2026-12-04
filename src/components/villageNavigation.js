@@ -12,15 +12,16 @@ export const PORTAL_ARRIVAL = { x: PORTAL.x + 2.2, z: PORTAL.z };
 export const MARKET_DISPLAY = { x: 26, z: 5.2 };
 export const MARKET_FOOD = { x: 26, z: -5.2 };
 export const MARKET_POTIONS = { x: 26, z: 0 };
+export const MARKET_HALF_WIDTH = 8.5;
 export const CASTLE_ENTRANCE = { x: 0, z: -17.3 };
 
 export function canWalk(x, z) {
   const island = Math.abs(x) < 18 && z > -32 && z < 14;
   const dock = z >= 14 && z < 21.5 && Math.abs(x) < 1.35;
-  const marketPlaza = x >= 18 && x < 30 && Math.abs(z) < 8.5;
+  const marketPlaza = x >= 18 && x < 30 && Math.abs(z) < MARKET_HALF_WIDTH;
   const castle = z < CASTLE_ENTRANCE.z;
-  const marketWall = x > 17.7 && x < 19.2 && Math.abs(z) >= 2.6;
-  return (island || dock || marketPlaza || isLaunchArea(x, z)) && !castle && !marketWall && !SITES.some(b => Math.abs(x - b.x) < 3.05 && Math.abs(z - b.z) < 2.5)
+  const shoreWall = x > 17.7 && x < 19.2 && Math.abs(z) >= MARKET_HALF_WIDTH;
+  return (island || dock || marketPlaza || isLaunchArea(x, z)) && !castle && !shoreWall && !SITES.some(b => Math.abs(x - b.x) < 3.05 && Math.abs(z - b.z) < 2.5)
     && Math.hypot(x, z) > 1.7 && Math.hypot(x - ROCKET_PAD.x, z - ROCKET_PAD.z) > 1.2;
 }
 
@@ -58,7 +59,7 @@ export function nearbySite(x, z, maxDistance = Infinity) {
 }
 
 export function walkingSurface(x, z) {
-  return isLaunchArea(x, z) || (x >= 18 && x < 30 && Math.abs(z) < 8.5) || (z >= 14 && z < 21.5 && Math.abs(x) < 1.35) || Math.abs(x) < 1.5 || Math.abs(z) < 1.5 || (Math.abs(z - 9) < .9 && Math.abs(x) < 10.5) ? 'stone' : 'grass';
+  return isLaunchArea(x, z) || (x >= 16.5 && x < 30 && Math.abs(z) < MARKET_HALF_WIDTH) || (z >= 14 && z < 21.5 && Math.abs(x) < 1.35) || Math.abs(x) < 1.5 || Math.abs(z) < 1.5 || (Math.abs(z - 9) < .9 && Math.abs(x) < 10.5) ? 'stone' : 'grass';
 }
 
 // Keep scenery and its visible canopy clear of all paved corridors.

@@ -81,7 +81,12 @@ test('a vitrine do mercado pode ser aberta sem bloquear a rua', () => {
   expect(canWalk(13, 0)).toBe(true);
   expect(canWalk(22, 0)).toBe(true);
   expect(canWalk(18.5, 0)).toBe(true);
-  expect(canWalk(18.5, 5)).toBe(false);
+  for (const z of [-8.4, -5, 0, 5, 8.4]) {
+    expect(canWalk(17.8, z)).toBe(true);
+    expect(canWalk(18.5, z)).toBe(true);
+  }
+  expect(canWalk(18.5, -8.5)).toBe(false);
+  expect(canWalk(18.5, 8.5)).toBe(false);
   expect(canWalk(30, 0)).toBe(false);
 });
 

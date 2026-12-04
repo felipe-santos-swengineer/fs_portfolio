@@ -60,7 +60,7 @@ Estas regras se aplicam a novos mapas e a alterações nos mapas existentes. Sig
 - Execute os testes relevantes e a compilação quando a alteração atingir código de produção. Para animações, evite intervalos de quadro negativos e respeite movimento reduzido; consulte `src/components/sceneFrameDelta.js`.
 
 
-## Restrições de execução e validação
+<!--## Restrições de execução e validação
 
 - Para reduzir o tempo de execução e o consumo de recursos:
 - NÃO execute Playwright.
@@ -73,3 +73,4 @@ Estas regras se aplicam a novos mapas e a alterações nos mapas existentes. Sig
 - NÃO realize ciclos repetitivos de verificação.
 - NÃO execute processos de monitoramento contínuo.
 - A validação visual e funcional será realizada manualmente por mim.
+-->

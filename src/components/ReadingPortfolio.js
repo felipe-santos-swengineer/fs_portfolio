@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowUp, ArrowUpRight, ChevronDown, Code2, Github, Linkedin } from 'lucide-react';
+import { ArrowDownRight, ArrowUp, ArrowUpRight, ChevronDown, Code2, Github, Linkedin, Pause, Play } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import './ReadingPortfolio.css';
 
 const sectionOrder = [1, 2, 6, 7, 8, 3];
+const textSectionOrder = [1, 7, 8, 3];
 const TechnologyIcons = lazy(() => import('./EditorialQualifications').then(module => ({ default: module.TechnologyIcons })));
 const sectionId = index => `reading-section-${index}`;
 
@@ -22,6 +23,7 @@ function ProfessionalLinks({ en }) {
 export default function ReadingPortfolio({ language, places, renderSection, menuOpen, setMenuOpen }) {
   const en = language === 'en-US';
   const [activeSection, setActiveSection] = useState('');
+  const [effectsPaused, setEffectsPaused] = useState(false);
   const root = useRef(null);
   const navigation = useRef(null);
 
@@ -41,7 +43,18 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
       }, { rootMargin: '-23% 0px -66% 0px' })
       : null;
     sections.forEach(section => observer?.observe(section));
-    return () => { size?.disconnect(); observer?.disconnect(); };
+    const textObserver = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries, currentObserver) => {
+        entries.forEach(({ target, isIntersecting }) => {
+          if (!isIntersecting) return;
+          target.classList.add('editorial-text-arrived');
+          currentObserver.unobserve(target);
+        });
+      }, { rootMargin: '0px 0px -15% 0px' })
+      : null;
+    sections.filter(section => section.hasAttribute('data-reading-text'))
+      .forEach(section => textObserver?.observe(section));
+    return () => { size?.disconnect(); observer?.disconnect(); textObserver?.disconnect(); };
   }, []);
 
   const goToSection = id => {
@@ -53,14 +66,15 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
       aria-current={activeSection === id ? 'location' : undefined}>{label}</a>
   );
 
-  return <div className="editorial" ref={root}>
+  return <div className="editorial" data-effects-paused={effectsPaused} ref={root}>
     <nav className="editorial-index" ref={navigation} aria-label={en ? 'Portfolio sections' : 'Seções do portfólio'}>
       <button type="button" className="editorial-index-toggle" aria-expanded={menuOpen}
         aria-controls="reading-menu-panel" onClick={() => setMenuOpen(open => !open)}>
         {menuOpen ? (en ? 'Collapse menu' : 'Recolher menu') : (en ? 'Open menu' : 'Abrir menu')}
         <ChevronDown size={16} aria-hidden="true" />
       </button>
-      <div id="reading-menu-panel" className="editorial-index-panel" data-expanded={menuOpen} inert={!menuOpen}>
+      <div id="reading-menu-panel" className="editorial-index-panel" data-expanded={menuOpen}
+        aria-hidden={!menuOpen} inert={!menuOpen}>
         <div className="editorial-index-viewport">
           <div className="editorial-index-links">
             {sectionOrder.map(index => sectionLink(sectionId(index), places[index].section))}
@@ -83,9 +97,21 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
         <ProfessionalLinks en={en} />
       </div>
       <div className="editorial-stack">
-        <h2><Code2 size={20} aria-hidden="true" />{en ? 'Technologies' : 'Tecnologias'}</h2>
+        <div className="editorial-stack-heading">
+          <h2><Code2 size={20} aria-hidden="true" />{en ? 'Technologies' : 'Tecnologias'}</h2>
+          <button type="button" className="editorial-effects-toggle"
+            onClick={() => setEffectsPaused(paused => !paused)}>
+            {effectsPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+            {effectsPaused ? (en ? 'Resume effects' : 'Retomar efeitos') : (en ? 'Pause effects' : 'Pausar efeitos')}
+          </button>
+        </div>
         <Suspense fallback={null}>
-          <TechnologyIcons />
+          <div className="editorial-stack-viewport">
+            <div className="editorial-stack-track">
+              <TechnologyIcons />
+              <div className="editorial-stack-repeat" aria-hidden="true"><TechnologyIcons /></div>
+            </div>
+          </div>
         </Suspense>
       </div>
     </section>
@@ -93,7 +119,8 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
     <div className="editorial-sections">
       {sectionOrder.map(index => (
         <section className="editorial-section" id={sectionId(index)} tabIndex={-1}
-          aria-labelledby={`editorial-title-${index}`} data-editorial-section key={index}>
+          aria-labelledby={`editorial-title-${index}`} data-editorial-section
+          data-reading-text={textSectionOrder.includes(index) ? '' : undefined} key={index}>
           <h2 id={`editorial-title-${index}`}>{places[index].section}</h2>
           {renderSection(index)}
         </section>

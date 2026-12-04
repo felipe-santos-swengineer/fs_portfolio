@@ -247,9 +247,16 @@
   line-height: 1.12;
 }
 .app.reading-mode .editorial :is(.story p, .project p, .career-entry p) { color: var(--muted); line-height: 1.78; }
-.editorial :is(.story, .editorial-timeline) { max-width: 76ch; }
 .editorial .story + .story { margin-top: 25px; padding-top: 24px; }
-.editorial #reading-section-1 .story p { max-width: 70ch; }
+.editorial .contact-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+.editorial .contact-links a {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 100%;
+}
 .editorial .narration { color: var(--gold); background: var(--editorial-panel); border-color: var(--line); }
 .editorial .narration small { color: var(--muted); }
 

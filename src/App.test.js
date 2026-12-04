@@ -95,6 +95,23 @@ test('o modo leitura oferece conteúdo profissional e duas narrações', async (
   expect(screen.getByRole('link', { name: /^E-mail: felipesantosswengineer/ }).getAttribute('href')).toBe('mailto:felipesantosswengineer@email.com');
 });
 
+test('o dragão-guia responde sobre IA e leva ao projeto escolhido', async () => {
+  await start();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Modo leitura' })); });
+  fireEvent.click(screen.getByRole('button', { name: 'Fale com Nimbo' }));
+  const guide = within(screen.getByRole('dialog', { name: 'Nimbo, guia do portfólio' }));
+  fireEvent.click(guide.getByRole('button', { name: 'Projetos com IA' }));
+  expect(guide.getByRole('status').textContent).toContain('Ollama');
+  expect(guide.getByRole('link', { name: 'Nexo' }).getAttribute('href')).toBe('#reading-project-7');
+  await act(async () => {
+    fireEvent.click(guide.getByRole('link', { name: 'Nexo' }));
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement.id).toBe('reading-project-7');
+  window.history.replaceState(null, '', window.location.pathname);
+});
+
 test('as categorias são independentes e o controle geral preserva as escolhas', async () => {
   await start();
   await configure(p => fireEvent.click(p.getByRole('button', { name: 'Ativar tudo' })));

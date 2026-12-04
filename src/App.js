@@ -194,7 +194,7 @@ function Content({ index, narrationEnabled, language = 'pt-BR', editorial = fals
     </details> : stories}
     {index === 2 && <ProjectLayout {...(editorial ? { className: 'editorial-project-grid' } : {})}>
       {activeProjects.map(p => (
-      <article className="project" key={p.id}>
+      <article className="project" key={p.id} id={editorial ? `reading-project-${p.id}` : undefined} tabIndex={editorial ? -1 : undefined}>
         <h3>{p.titulo}</h3>
         <p>{p.descricao}</p>
         <dl className="project-details">
@@ -766,7 +766,7 @@ export default function App() {
       <div hidden={!reading && (inOmega || inDungeon || inThrone || inLake || inRuins || inCursedCastle)}>
       {reading ? <ReadingPortfolio language={language} places={activePlaces}
         renderSection={index => <Content language={language} index={index} narrationEnabled={sound && audioSettings.narration} editorial />}
-        menuOpen={readingMenuOpen} setMenuOpen={setReadingMenuOpen}
+        menuOpen={readingMenuOpen} setMenuOpen={setReadingMenuOpen} voiceEnabled={sound && audioSettings.voices} musicRef={bg}
       /> : <>
       <div className="intro">
         {!showIntro && !reading && <h1 className="sr-only">{en ? 'Felipe Santos portfolio' : 'Portfólio de Felipe Santos'}</h1>}

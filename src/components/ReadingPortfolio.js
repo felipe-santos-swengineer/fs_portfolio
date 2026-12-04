@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUp, ArrowUpRight, ChevronDown, Code2, Github, Linkedin, Pause, Play } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
+import ReadingGuide, { Dragon } from './ReadingGuide';
 import './ReadingPortfolio.css';
 
 const sectionOrder = [1, 2, 6, 7, 8, 3];
@@ -20,12 +21,16 @@ function ProfessionalLinks({ en }) {
   </div>;
 }
 
-export default function ReadingPortfolio({ language, places, renderSection, menuOpen, setMenuOpen }) {
+export default function ReadingPortfolio({ language, places, renderSection, menuOpen, setMenuOpen, voiceEnabled, musicRef }) {
   const en = language === 'en-US';
   const [activeSection, setActiveSection] = useState('');
   const [effectsPaused, setEffectsPaused] = useState(false);
+  const [guidedSection, setGuidedSection] = useState(null);
   const root = useRef(null);
   const navigation = useRef(null);
+  const guideFrame = useRef(0);
+
+  useEffect(() => () => cancelAnimationFrame(guideFrame.current), []);
 
   useEffect(() => {
     const container = root.current;
@@ -81,6 +86,18 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
     <a href={`#${id}`} key={id} onClick={() => goToSection(id)}
       aria-current={activeSection === id ? 'location' : undefined}>{label}</a>
   );
+  const guidedNavigation = (index, id) => {
+    goToSection(sectionId(index));
+    setGuidedSection(index);
+    cancelAnimationFrame(guideFrame.current);
+    guideFrame.current = requestAnimationFrame(() => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      if (window.location.hash !== `#${id}`) window.history.pushState(null, '', `#${id}`);
+      target.focus({ preventScroll: true });
+      target.scrollIntoView?.({ block: 'start' });
+    });
+  };
 
   return <div className="editorial" data-effects-paused={effectsPaused} ref={root}>
     <nav className="editorial-index" ref={navigation} aria-label={en ? 'Portfolio sections' : 'Seções do portfólio'}>
@@ -137,7 +154,10 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
         <section className="editorial-section" id={sectionId(index)} tabIndex={-1}
           aria-labelledby={`editorial-title-${index}`} data-editorial-section
           data-reading-text={textSectionOrder.includes(index) ? '' : undefined} key={index}>
-          <h2 id={`editorial-title-${index}`}>{places[index].section}</h2>
+          <h2 id={`editorial-title-${index}`}>
+            {guidedSection === index && <span className="reading-guide-marker"><Dragon pointing /></span>}
+            {places[index].section}
+          </h2>
           {renderSection(index)}
         </section>
       ))}
@@ -147,5 +167,7 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
       <div className="editorial-footer-brand"><span aria-hidden="true">FS</span> Felipe Santos</div>
       <a href="#editorial-top">{en ? 'Back to top' : 'Voltar ao topo'} <ArrowUp size={16} aria-hidden="true" /></a>
     </footer>
+    <ReadingGuide key={language} language={language} places={places} voiceEnabled={voiceEnabled}
+      musicRef={musicRef} onNavigate={guidedNavigation} />
   </div>;
 }

@@ -193,23 +193,18 @@
   font: 700 calc(1rem * var(--text-scale, 1))/1.3 var(--editorial-sans);
 }
 .editorial-stack h2 svg { flex: none; color: var(--gold); }
-.editorial-stack ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.editorial-stack .editorial-tech-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 9px;
 }
-.editorial-stack li {
-  max-width: 100%;
-  padding: 7px 11px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--editorial-panel);
-  color: var(--gold);
-  font: 500 calc(.81rem * var(--text-scale, 1))/1.4 var(--editorial-mono);
-  overflow-wrap: anywhere;
+.editorial-stack .editorial-tech-icons > li {
+  width: 100%;
+  height: 42px;
+}
+.editorial-stack .editorial-tech-icons :is(svg, img) {
+  width: 21px;
+  height: 21px;
 }
 
 .editorial-section {
@@ -250,26 +245,6 @@
 .editorial :is(.story, .editorial-timeline) { max-width: 76ch; }
 .editorial .story + .story { margin-top: 25px; padding-top: 24px; }
 .editorial #reading-section-1 .story p { max-width: 70ch; }
-@media (min-width: 940px) {
-  .editorial #reading-section-1 {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
-    column-gap: clamp(36px, 6vw, 90px);
-    row-gap: 26px;
-  }
-  .editorial #reading-section-1 > h2 { margin-bottom: 0; }
-  .editorial #reading-section-1 > h2,
-  .editorial #reading-section-1 > .story:first-of-type { grid-column: 1 / -1; }
-  .editorial #reading-section-1 > .story + .story {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .editorial #reading-section-1 > .story:nth-of-type(3) {
-    padding-left: 27px;
-    border-left: 1px solid var(--line);
-  }
-}
 .editorial .narration { color: var(--gold); background: var(--editorial-panel); border-color: var(--line); }
 .editorial .narration small { color: var(--muted); }
 
@@ -287,8 +262,16 @@
 }
 .editorial-skill:hover { border-color: var(--line); background: var(--editorial-raised); }
 .editorial-skill p { flex: 1; margin: 0 0 16px; color: var(--muted); line-height: 1.65; overflow-wrap: anywhere; }
-.editorial-tech-icons { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-.editorial-tech-icons > span {
+.editorial-tech-icons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.editorial-tech-icons > li {
   display: grid;
   place-content: center;
   width: 34px;
@@ -296,6 +279,7 @@
   background: var(--editorial-raised);
   border: 1px solid var(--line);
   border-radius: 8px;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
 }
 .editorial-tech-icons svg,
 .editorial-tech-icons img { width: 17px; height: 17px; }
@@ -350,7 +334,6 @@
 
 .editorial .project:hover,
 .editorial .project:focus-within { border-color: var(--gold); box-shadow: 0 16px 32px #050b0d66; }
-@media (hover: hover) { .editorial .project:hover { transform: translateY(-3px); } }
 .editorial .project h3 { margin: 0; font-size: calc(clamp(1.55rem, 3vw, 2.15rem) * var(--text-scale, 1)); line-height: 1.1; }
 .editorial .project > p { margin: 12px 0 0; }
 .editorial .project-details { margin: 18px 0 22px; }
@@ -407,7 +390,40 @@
 }
 .app.reading-mode.high-contrast .editorial-hero { background: var(--editorial-panel); }
 .app.reading-mode.simple-font .editorial :is(h1,h2,h3,h4) { font-family: Arial, Helvetica, sans-serif !important; }
-.app.reduce-motion .editorial .project:hover { transform: none; }
+@keyframes reading-enter {
+  from { opacity: .55; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.reduce-motion) .editorial-hero-copy {
+    animation: reading-enter .55s ease-out both;
+  }
+  .app:not(.reduce-motion) .editorial-stack {
+    animation: reading-enter .6s ease-out .1s both;
+  }
+
+  @supports (animation-timeline: view()) {
+    .app:not(.reduce-motion) .editorial :is(.editorial-section > h2, .editorial-skill, .project) {
+      animation: reading-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+  }
+}
+
+@media (hover: hover) {
+  .editorial-tech-icons > li:hover {
+    border-color: var(--gold);
+    background: var(--editorial-panel);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .app:not(.reduce-motion) .editorial :is(.project, .editorial-tech-icons > li):hover {
+      transform: translateY(-3px);
+    }
+  }
+}
 
 
 @media (max-width: 800px) {

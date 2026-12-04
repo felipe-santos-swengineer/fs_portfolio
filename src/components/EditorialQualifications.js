@@ -30,6 +30,19 @@ const technologyGroups = [
   [['Codex', SiOpenai], ['Google Antigravity', antigravityLogo], ['GitHub Copilot', SiGithubcopilot], ['OpenCode', opencodeLogo], ['Ollama', SiOllama]],
 ];
 
+export function TechnologyIcons({ technologies = technologyGroups.flat() }) {
+  return <ul className="editorial-tech-icons">
+    {technologies.map(([name, Icon, color]) => (
+      <li key={name} title={name}>
+        {typeof Icon === 'string'
+          ? <img src={Icon} alt="" loading="lazy" />
+          : <Icon aria-hidden="true" focusable="false" style={{ color }} />}
+        <span className="sr-only">{name}</span>
+      </li>
+    ))}
+  </ul>;
+}
+
 function EditorialSkills({ language }) {
   const { options } = getMarketStall('technologies', language);
   return <div className="editorial-skills">
@@ -37,16 +50,7 @@ function EditorialSkills({ language }) {
       <article className="editorial-skill" key={category}>
         <h3>{category}</h3>
         <p>{description}</p>
-        <div className="editorial-tech-icons">
-          {technologyGroups[index].map(([name, Icon, color]) => (
-            <span key={name} title={name}>
-              {typeof Icon === 'string'
-                ? <img src={Icon} alt="" loading="lazy" />
-                : <Icon aria-hidden="true" focusable="false" style={{ color }} />}
-              <span className="sr-only">{name}</span>
-            </span>
-          ))}
-        </div>
+        <TechnologyIcons technologies={technologyGroups[index]} />
       </article>
     ))}
   </div>;

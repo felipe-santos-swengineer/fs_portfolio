@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUp, ArrowUpRight, Code2, Github, Linkedin } from 'lucide-react';
 import './ReadingPortfolio.css';
 
 const sectionOrder = [1, 2, 6, 7, 8, 3];
-const stack = ['React', 'Next.js', 'Node.js', 'Laravel', 'PostgreSQL'];
+const TechnologyIcons = lazy(() => import('./EditorialQualifications').then(module => ({ default: module.TechnologyIcons })));
 const sectionId = index => `reading-section-${index}`;
 
 function ProfessionalLinks({ en }) {
@@ -77,9 +77,9 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
       </div>
       <div className="editorial-stack">
         <h2><Code2 size={20} aria-hidden="true" />{en ? 'Technologies' : 'Tecnologias'}</h2>
-        <ul>
-          {stack.map(technology => <li key={technology}>{technology}</li>)}
-        </ul>
+        <Suspense fallback={null}>
+          <TechnologyIcons />
+        </Suspense>
       </div>
     </section>
 

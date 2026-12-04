@@ -457,15 +457,15 @@
 }
 
 @keyframes reading-text-reveal {
-  from { opacity: .45; }
-  to { opacity: 1; }
+  from { color: transparent; }
+  65%, to { color: var(--muted); }
 }
 
 @keyframes reading-character-rain {
-  0% { opacity: 0; clip-path: inset(0 0 94%); }
-  20% { opacity: .9; }
-  75% { opacity: .5; }
-  100% { opacity: 0; clip-path: inset(86% 0 0); }
+  0% { opacity: .8; clip-path: inset(0 0 76%); }
+  25% { opacity: 1; clip-path: inset(0 0 35%); }
+  55% { opacity: .85; clip-path: inset(20% 0 0); }
+  100% { opacity: 0; clip-path: inset(90% 0 0); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -487,22 +487,23 @@
   .editorial[data-effects-paused="true"] .editorial-stack-track,
   .editorial-stack-viewport:hover .editorial-stack-track { animation-play-state: paused; }
 
-  .app:not(.reduce-motion) .editorial[data-effects-paused="false"] .editorial-text-arrived :is(.story, .career-entry) > p {
+  .app:not(.reduce-motion) .editorial[data-effects-paused="false"] p.editorial-text-arrived {
     position: relative;
-    animation: reading-text-reveal .95s ease-out both;
+    animation: reading-text-reveal 1.35s ease-out;
   }
-  .app:not(.reduce-motion) .editorial[data-effects-paused="false"] .editorial-text-arrived :is(.story, .career-entry) > p::after {
-    content: '01  //  110  +  00  >  10110  <  01  /  11000  +  011  //  10  >  00101  /  00  +  110  <  010  //  01\A 1101  >  00  //  010  <  100  /  011  +  01  //  1001  <  00  >  01101  +  010  /  11  //  10\A 10  +  101  /  0110  //  00  >  10010  +  011  <  001  //  01  /  110  +  00  <  00011  //  01' / '';
+  .app:not(.reduce-motion) .editorial[data-effects-paused="false"] p.editorial-text-arrived::after {
+    content: '01 / 110 + 00 > 10110 < 01 / 11000 + 011 // 10 > 00101 / 00 + 110 < 010 // 01\A 1101 > 00 // 010 < 100 / 011 + 01 // 1001 < 00 > 01101 + 010 / 11 // 10\A 10 + 101 / 0110 // 00 > 10010 + 011 < 001 // 01 / 110 + 00 < 00011 // 01\A 001 // 10 > 1001 < 001 + 11 // 01 < 1100 / 10 + 0110 > 001 / 11 // 01\A 00 > 011 / 110 // 01 < 1101 + 10 // 001 < 10 > 0110 + 001 // 110' / '';
     position: absolute;
     inset: 0;
     overflow: hidden;
-    color: var(--gold);
-    background: linear-gradient(90deg, var(--editorial-panel), transparent);
-    font: 500 .8rem/1.35 var(--editorial-mono);
+    color: #a6ffcf;
+    background: linear-gradient(90deg, #0e2428, var(--paper));
+    text-shadow: 0 0 8px #43d99c;
+    font: 500 1rem/1.4 var(--editorial-mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     pointer-events: none;
-    animation: reading-character-rain .9s ease-out both;
+    animation: reading-character-rain 1.55s linear both;
   }
 
   .app:not(.reduce-motion) .editorial-hero-copy > * {
@@ -520,11 +521,6 @@
       animation: reading-enter linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 50%;
-    }
-    .app:not(.reduce-motion) .editorial[data-effects-paused="false"] .editorial-text-arrived :is(.story, .career-entry) > p,
-    .app:not(.reduce-motion) .editorial[data-effects-paused="false"] .editorial-text-arrived :is(.story, .career-entry) > p::after {
-      animation-timeline: view();
-      animation-range: entry 0% entry 85%;
     }
   }
 }

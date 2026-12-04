@@ -1,6 +1,6 @@
 import { DiJava } from 'react-icons/di';
 import {
-  SiBootstrap, SiCss3, SiFirebase, SiGit, SiGithub, SiGithubcopilot, SiHtml5,
+  SiAstro, SiBootstrap, SiCss3, SiExpress, SiFirebase, SiGit, SiGithub, SiGithubcopilot, SiHtml5,
   SiJavascript, SiJest, SiLaravel, SiLinux, SiMongodb, SiMysql, SiNextdotjs,
   SiNodedotjs, SiOllama, SiOpenai, SiPostgresql, SiReact, SiRedux, SiSass,
   SiTailwindcss, SiTypescript,
@@ -15,10 +15,10 @@ const technologyGroups = [
   [
     ['React', SiReact, '#61dafb'], ['Next.js', SiNextdotjs], ['JavaScript', SiJavascript, '#f7df1e'],
     ['TypeScript', SiTypescript, '#79baff'], ['Redux', SiRedux, '#b899ec'], ['HTML5', SiHtml5, '#f27f60'],
-    ['CSS3', SiCss3, '#69aaf4'], ['Sass', SiSass, '#ef99c1'], ['Bootstrap', SiBootstrap, '#bca0f2'],
+    ['CSS3', SiCss3, '#69aaf4'], ['Sass', SiSass, '#ef99c1'], ['Bootstrap', SiBootstrap, '#bca0f2'], ['Astro', SiAstro],
     ['Tailwind CSS', SiTailwindcss, '#63d6e5'],
   ],
-  [['Node.js', SiNodedotjs, '#96d982'], ['Laravel', SiLaravel, '#ff7968'], ['Java', DiJava, '#f7a479']],
+  [['Node.js', SiNodedotjs, '#96d982'], ['Express', SiExpress], ['Laravel', SiLaravel, '#ff7968'], ['Java', DiJava, '#f7a479']],
   [
     ['PostgreSQL', SiPostgresql, '#83b8df'], ['MySQL', SiMysql, '#8ac5dd'],
     ['MongoDB', SiMongodb, '#81d889'], ['Firebase', SiFirebase, '#ffcb57'],

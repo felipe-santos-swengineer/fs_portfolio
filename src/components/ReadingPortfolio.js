@@ -52,9 +52,25 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
         });
       }, { rootMargin: '0px 0px -15% 0px' })
       : null;
-    sections.filter(section => section.hasAttribute('data-reading-text'))
-      .forEach(section => textObserver?.observe(section));
-    return () => { size?.disconnect(); observer?.disconnect(); textObserver?.disconnect(); };
+    const observedTexts = new WeakSet();
+    const observeTexts = () => {
+      container.querySelectorAll('.editorial-lead, [data-reading-text] :is(.story, .career-entry) > p').forEach(paragraph => {
+        if (observedTexts.has(paragraph)) return;
+        observedTexts.add(paragraph);
+        textObserver?.observe(paragraph);
+      });
+    };
+    const contentObserver = textObserver && typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(observeTexts)
+      : null;
+    observeTexts();
+    contentObserver?.observe(container, { childList: true, subtree: true });
+    return () => {
+      size?.disconnect();
+      observer?.disconnect();
+      textObserver?.disconnect();
+      contentObserver?.disconnect();
+    };
   }, []);
 
   const goToSection = id => {

@@ -121,12 +121,14 @@
 }
 
 .editorial-hero {
+  --editorial-hero-inset: clamp(28px, 6vw, 84px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, min(38%, 480px));
   align-items: center;
   gap: clamp(24px, 5vw, 70px);
   margin-top: 26px;
-  padding: clamp(28px, 6vw, 84px);
+  padding: var(--editorial-hero-inset);
+  overflow: clip;
   border: 1px solid var(--line);
   border-radius: 22px;
   background:
@@ -200,14 +202,17 @@
 
 .editorial-stack {
   position: relative;
-  justify-self: center;
-  width: min(100%, 290px);
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
   min-width: 0;
-  padding: 8px;
+  margin-block-end: calc(-1 * var(--editorial-hero-inset));
+  padding: 8px 8px 0;
   border: 1px solid var(--line);
-  border-radius: 36px;
+  border-bottom: 0;
+  border-radius: 36px 36px 0 0;
   background: var(--editorial-raised);
-  box-shadow: inset 0 0 0 2px var(--paper), 0 16px 38px #04091688;
+  box-shadow: 0 16px 38px #04091688;
 }
 .editorial-stack::before {
   content: '';
@@ -236,24 +241,16 @@
 }
 .editorial-stack-screen {
   display: flex;
+  flex: 1;
   flex-direction: column;
   justify-content: center;
   min-height: 330px;
   overflow: hidden;
-  padding: 34px 13px 13px;
+  padding: 34px clamp(13px, 3vw, 32px) 20px;
   border: 1px solid var(--line);
-  border-radius: 28px;
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
   background: radial-gradient(ellipse at 10% 0%, var(--editorial-raised), transparent 75%), var(--paper);
-}
-.editorial-stack-screen::after {
-  content: '';
-  width: 36%;
-  height: 3px;
-  align-self: center;
-  margin-top: 22px;
-  border-radius: 3px;
-  background: var(--gold);
-  opacity: .6;
 }
 .editorial-stack h2 {
   display: flex;
@@ -614,7 +611,12 @@
   .app.reading-mode .editorial-header { row-gap: 10px; }
   .app.reading-mode .editorial-header .header-actions { gap: 6px; }
   .app.reading-mode .editorial-header .header-actions button { padding-inline: 8px; }
-  .editorial-hero { margin-top: 16px; padding: 24px 18px; border-radius: 16px; }
+  .editorial-hero {
+    --editorial-hero-inset: 24px;
+    margin-top: 16px;
+    padding-inline: 18px;
+    border-radius: 16px;
+  }
   .editorial-hero-actions { align-items: stretch; }
   .editorial-skills, .editorial-project-grid { grid-template-columns: minmax(0, 1fr); }
 }

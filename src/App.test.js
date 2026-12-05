@@ -1,5 +1,6 @@
-import { render, screen, fireEvent, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, within, act, waitFor } from '@testing-library/react';
 import App from './App';
+import PortfolioStartup from './components/PortfolioStartup';
 import VillageAudio from './audio/VillageAudio';
 import { projetos } from './content';
 
@@ -43,6 +44,41 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 async function start() { await act(async () => { render(<App />); }); }
+
+test('a abertura salva as escolhas iniciais e reaparece sem o formulário na próxima aba', async () => {
+  const firstVisit = render(<PortfolioStartup />);
+  const loading = screen.getByRole('status');
+  expect(loading.textContent).toContain('Iniciando jornada...');
+  expect(screen.queryByTestId('village-canvas')).toBeNull();
+  expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  await waitFor(() => expect(loading.querySelector('[data-ready]').dataset.ready).toBe('true'));
+  expect(screen.getByRole('status')).toBe(loading);
+  const enter = await screen.findByRole('button', { name: 'Entrar no portfólio' }, { timeout: 5000 });
+  expect(screen.getByRole('radio', { name: 'Leitura 2D' }).checked).toBe(true);
+  expect(screen.getByRole('radio', { name: 'Sem som' }).checked).toBe(true);
+  await act(async () => fireEvent.click(enter));
+  expect(screen.getByRole('button', { name: 'Modo 3D' })).toBeTruthy();
+  expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  firstVisit.unmount();
+
+  render(<PortfolioStartup />);
+  expect(screen.getByRole('status').textContent).toContain('Iniciando jornada...');
+  expect(await screen.findByRole('button', { name: 'Modo 3D' }, { timeout: 5000 })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Entrar no portfólio' })).toBeNull();
+  expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+});
+
+test('a abertura inicia a vila em 3D e habilita o som quando escolhido', async () => {
+  localStorage.setItem('village-language', 'en-US');
+  render(<PortfolioStartup />);
+  const enter = await screen.findByRole('button', { name: 'Enter portfolio' }, { timeout: 5000 });
+  fireEvent.click(screen.getByRole('radio', { name: '3D village' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Sound on' }));
+  await act(async () => fireEvent.click(enter));
+  expect(await screen.findByTestId('village-canvas')).toBeTruthy();
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+});
+
 function engine() { return VillageAudio.mock.results[VillageAudio.mock.results.length - 1].value; }
 async function configure(action) {
   fireEvent.click(screen.getByRole('button', { name: 'Configurações de áudio' }));
@@ -109,7 +145,21 @@ test('o dragão-guia responde sobre IA e leva ao projeto escolhido', async () =>
   });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement.id).toBe('reading-project-7');
+  fireEvent.click(screen.getByRole('button', { name: 'Ocultar Nimbo' }));
+  expect(screen.queryByRole('button', { name: 'Fale com Nimbo' })).toBeNull();
   window.history.replaceState(null, '', window.location.pathname);
+});
+
+test('o cartão de leitura alterna entre as prévias do projeto', async () => {
+  await start();
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Modo leitura' })));
+  const card = within(document.getElementById('reading-project-2'));
+  expect(card.getByAltText('Vitrine Funcap — tela 1')).toBeTruthy();
+  fireEvent.click(card.getByRole('button', { name: 'Ver prévia — Vitrine Funcap' }));
+  expect(card.queryByAltText('Vitrine Funcap — tela 1')).toBeNull();
+  expect(card.getByAltText('Vitrine Funcap — tela 2')).toBeTruthy();
+  fireEvent.click(card.getByRole('button', { name: 'Próxima imagem — Vitrine Funcap' }));
+  expect(card.getByAltText('Vitrine Funcap — tela 3')).toBeTruthy();
 });
 
 test('o foguete abre o laboratório e a volta restaura os destinos da vila', async () => {

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowUp, ArrowUpRight, ChevronDown, Code2, Github, Linkedin, Pause, Play } from 'lucide-react';
-import { FaWhatsapp } from 'react-icons/fa';
+import { ArrowDownRight, ArrowUp, ArrowUpRight, BatteryFull, ChevronDown, Code2, Github, Linkedin, Pause, Play, Signal, Wifi } from 'lucide-react';
+import { FaAndroid, FaWhatsapp } from 'react-icons/fa';
 import ReadingGuide, { Dragon } from './ReadingGuide';
 import './ReadingPortfolio.css';
 
@@ -8,6 +8,30 @@ const sectionOrder = [1, 2, 6, 7, 8, 3];
 const textSectionOrder = [1, 7, 8, 3];
 const TechnologyIcons = lazy(() => import('./EditorialQualifications').then(module => ({ default: module.TechnologyIcons })));
 const sectionId = index => `reading-section-${index}`;
+
+export function ProjectPreview({ project, en }) {
+  const [index, setIndex] = useState(0);
+  const { imagens, imagensAlt, imagensDimensoes, titulo } = project;
+  const hasPreview = imagens.length > 1;
+  const preview = index === 0 && hasPreview;
+  const alt = i => imagensAlt?.[i] ?? `${titulo} — ${en ? 'screen' : 'tela'} ${i + 1}`;
+  const image = (i, className) => {
+    const [width, height] = imagensDimensoes?.[i] ?? [];
+    return <img className={className} src={imagens[i]} alt={alt(i)} width={width} height={height} loading="lazy" />;
+  };
+
+  return <div className="editorial-project-preview" data-cover={preview}>
+    <div className="editorial-preview-frame" aria-live="polite">
+      {image(index, 'editorial-preview-current')}
+      {preview && image(1, 'editorial-preview-alternate')}
+    </div>
+    {hasPreview && <button type="button" className="editorial-preview-next"
+      onClick={() => setIndex(current => (current + 1) % imagens.length)}>
+      {index === 0 ? (en ? 'View preview' : 'Ver prévia') : (en ? 'Next image' : 'Próxima imagem')}
+      <span className="sr-only"> — {titulo}</span>
+    </button>}
+  </div>;
+}
 
 function ProfessionalLinks({ en }) {
   const newTab = en ? 'opens in a new tab' : 'abre em nova aba';
@@ -21,7 +45,7 @@ function ProfessionalLinks({ en }) {
   </div>;
 }
 
-export default function ReadingPortfolio({ language, places, renderSection, menuOpen, setMenuOpen, voiceEnabled, musicRef }) {
+export default function ReadingPortfolio({ language, places, renderSection, menuOpen, setMenuOpen }) {
   const en = language === 'en-US';
   const [activeSection, setActiveSection] = useState('');
   const [effectsPaused, setEffectsPaused] = useState(false);
@@ -36,22 +60,39 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
     const container = root.current;
     const nav = navigation.current;
     if (!container || !nav) return;
-    const updateOffset = () => container.style.setProperty('--editorial-nav-height', `${nav.offsetHeight}px`);
+    const sections = [...container.querySelectorAll('[data-editorial-section]')].reverse();
+    let scrollFrame = null;
+    const updateProgress = () => {
+      scrollFrame = null;
+      const navBounds = nav.getBoundingClientRect();
+      nav.style.setProperty('--editorial-menu-sky-position', `${-navBounds.left}px ${-navBounds.top}px`);
+      const readingLine = navBounds.bottom + 18;
+      const scrollLimit = document.documentElement.scrollHeight - window.innerHeight;
+      const atBottom = scrollLimit > 0 && window.scrollY >= scrollLimit - 2;
+      const section = atBottom ? sections[0] : sections.find(item => item.getBoundingClientRect().top <= readingLine);
+      setActiveSection(section?.id ?? '');
+      const bounds = section?.getBoundingClientRect();
+      const progress = bounds ? Math.min(1, Math.max(0, (readingLine - bounds.top) / Math.max(1, bounds.height))) : 0;
+      nav.style.setProperty('--reading-progress', `${atBottom ? 100 : progress * 100}%`);
+    };
+    const queueProgress = () => {
+      if (scrollFrame === null) scrollFrame = requestAnimationFrame(updateProgress);
+    };
+    const updateOffset = () => {
+      container.style.setProperty('--editorial-nav-height', `${nav.offsetHeight}px`);
+      queueProgress();
+    };
     updateOffset();
+    window.addEventListener('scroll', queueProgress, { passive: true });
+    window.addEventListener('resize', queueProgress);
     const size = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateOffset) : null;
     size?.observe(nav);
-    const sections = [...container.querySelectorAll('[data-editorial-section]')];
-    const observer = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver(entries => {
-        const visible = entries.find(entry => entry.isIntersecting);
-        if (visible) setActiveSection(visible.target.id);
-      }, { rootMargin: '-23% 0px -66% 0px' })
-      : null;
-    sections.forEach(section => observer?.observe(section));
+    size?.observe(container);
     const textObserver = typeof IntersectionObserver !== 'undefined'
       ? new IntersectionObserver((entries, currentObserver) => {
         entries.forEach(({ target, isIntersecting }) => {
           if (!isIntersecting) return;
+          target.dataset.readingCommand = target.textContent.trim();
           target.classList.add('editorial-text-arrived');
           currentObserver.unobserve(target);
         });
@@ -72,7 +113,9 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
     contentObserver?.observe(container, { childList: true, subtree: true });
     return () => {
       size?.disconnect();
-      observer?.disconnect();
+      window.removeEventListener('scroll', queueProgress);
+      window.removeEventListener('resize', queueProgress);
+      if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
       textObserver?.disconnect();
       contentObserver?.disconnect();
     };
@@ -119,7 +162,23 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
     <section className="editorial-hero" aria-labelledby="editorial-name">
       <div className="editorial-hero-copy">
         <p className="editorial-role">{en ? 'Software Engineer · Full-stack Developer' : 'Engenheiro de Software · Desenvolvedor Full-stack'}</p>
-        <h1 id="editorial-name">Felipe <span>Santos</span></h1>
+        <h1 id="editorial-name" className="editorial-name" aria-label="Felipe Santos">
+          {['Felipe', 'Santos'].map(word => <span key={word} className="editorial-name-word" aria-hidden="true">
+            {Array.from(word, (letter, index) => <span key={index} data-letter={letter}>
+              {letter === 'F' ? <><span className="editorial-terminal-letter">F</span><span className="editorial-terminal-code">echo F</span></>
+                : letter === 'i' ? <>{'\u0131'}<FaAndroid className="editorial-android-dot" /></>
+                : letter === 't' ? <><span className="editorial-requirement-letter">t</span><span className="editorial-requirement-pending" /><span className="editorial-requirement-done" /></>
+                : letter === 'o' ? <>o<span className="editorial-letter-programmer">
+                  <i className="editorial-programmer-head" />
+                  <i className="editorial-programmer-body" />
+                  <i className="editorial-programmer-legs" />
+                  <i className="editorial-programmer-arm" />
+                  <i className="editorial-programmer-laptop" />
+                </span></>
+                : letter}
+            </span>)}
+          </span>)}
+        </h1>
         <p className="editorial-lead">{en
           ? 'I build web and mobile applications across the stack, from user interfaces to API integrations and relational databases.'
           : 'Desenvolvo aplicações web e mobile de ponta a ponta, da interface à integração de APIs e a bancos de dados relacionais.'}</p>
@@ -131,6 +190,11 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
       </div>
       <div className="editorial-stack">
         <div className="editorial-stack-screen">
+          <div className="editorial-phone-status" aria-hidden="true">
+            <Signal size={13} />
+            <Wifi size={14} />
+            <BatteryFull size={20} />
+          </div>
           <div className="editorial-stack-heading">
             <h2><Code2 size={20} aria-hidden="true" />{en ? 'Technologies' : 'Tecnologias'}</h2>
             <button type="button" className="editorial-effects-toggle"
@@ -169,7 +233,6 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
       <div className="editorial-footer-brand"><span aria-hidden="true">FS</span> Felipe Santos</div>
       <a href="#editorial-top">{en ? 'Back to top' : 'Voltar ao topo'} <ArrowUp size={16} aria-hidden="true" /></a>
     </footer>
-    <ReadingGuide key={language} language={language} places={places} voiceEnabled={voiceEnabled}
-      musicRef={musicRef} onNavigate={guidedNavigation} />
+    <ReadingGuide key={language} language={language} places={places} onNavigate={guidedNavigation} />
   </div>;
 }

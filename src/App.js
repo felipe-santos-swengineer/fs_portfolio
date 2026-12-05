@@ -10,7 +10,8 @@ import AccessibilitySettings, { loadAccessibilitySettings, useSystemReducedMotio
 import useModalFocus from './components/useModalFocus';
 import VillageParchment from './components/VillageParchment';
 import { MarketStall } from './components/MarketStalls';
-import ReadingPortfolio from './components/ReadingPortfolio';
+import ReadingPortfolio, { ProjectPreview } from './components/ReadingPortfolio';
+import PortfolioOpening, { loadPortfolioLanguage } from './components/PortfolioOpening';
 import PortalArtwork from './components/PortalArtwork';
 import CampaignNavigation from './components/CampaignNavigation';
 import MapControlGuide from './components/MapControlGuide';
@@ -135,11 +136,12 @@ function CareerEntries({ text, editorial }) {
     const [heading, ...description] = block.trim().split('\n');
     const [role, period] = heading.split(' | ');
     if (editorial) {
+      if (!period) return null;
       const [organization, position] = role.split(' · ');
       return <li className="career-entry" key={heading}>
         <h3>{organization}</h3>
         {position && <div className="editorial-position">{position}</div>}
-        {period && <div className="career-period">{period}</div>}
+        <div className="career-period">{period}</div>
         <p>{description.join('\n')}</p>
       </li>;
     }
@@ -175,7 +177,7 @@ function Content({ index, narrationEnabled, language = 'pt-BR', editorial = fals
   if (index === 4) return <p>{en ? 'The portal leads to the lake, the ruins and the dragon island.' : 'O portal leva ao lago, às ruínas e à ilha do dragão.'}</p>;
   const ProjectLayout = editorial ? 'div' : Fragment;
   const editorialAbout = editorial && index === 1;
-  const storyIndices = editorialAbout ? [2, ...place.texts.filter(n => n !== 4)] : place.texts;
+  const storyIndices = editorialAbout ? [2, ...place.texts.filter(n => n !== 4)] : editorial && index === 2 ? [] : place.texts;
   const stories = storyIndices.map((n, i) => {
     const narration = editorialAbout && n === 2 ? activePlaces[0].audio?.[2] : place.audio?.[i];
     return <section className="story" key={n}>
@@ -190,10 +192,7 @@ function Content({ index, narrationEnabled, language = 'pt-BR', editorial = fals
     </section>;
   });
   return <>
-    {editorial && index === 2 ? <details className="editorial-project-intro">
-      <summary>{en ? 'About these projects' : 'Sobre os projetos'}</summary>
-      {stories}
-    </details> : stories}
+    {stories}
     {index === 2 && <ProjectLayout {...(editorial ? { className: 'editorial-project-grid' } : {})}>
       {activeProjects.map(p => (
       <article className="project" key={p.id} id={editorial ? `reading-project-${p.id}` : undefined} tabIndex={editorial ? -1 : undefined}>
@@ -204,13 +203,13 @@ function Content({ index, narrationEnabled, language = 'pt-BR', editorial = fals
           <div><dt>{en ? 'Challenge' : 'Desafio'}</dt><dd>{p.desafio}</dd></div>
           {p.tecnologias && <div><dt>{en ? 'Technologies' : 'Tecnologias'}</dt><dd>{p.tecnologias}</dd></div>}
         </dl>
-        {p.imagens.length > 0 && (
+        {p.imagens.length > 0 && (editorial ? <ProjectPreview project={p} en={en} /> : (
           <div className="gallery" role="region" aria-label={`${en ? 'Images for project' : 'Imagens do projeto'} ${p.titulo}`} tabIndex={0}>
             {p.imagens.map((src, i) => (
               <img src={src} alt={p.imagensAlt?.[i] ?? `${p.titulo} — ${en ? 'screen' : 'tela'} ${i + 1}`} key={src} loading="lazy" />
             ))}
           </div>
-        )}
+        ))}
         {(p.github || p.link) && <div className="project-links">
           {p.github && (
             <a href={p.github} aria-label={en ? `View code for ${p.titulo} (opens in a new tab)` : `Ver código do projeto ${p.titulo} (abre em nova aba)`} target="_blank" rel="noreferrer">
@@ -238,8 +237,20 @@ const castleCampaign = [
   'cursed-castle-throne-entrance', 'cursed-castle-royal-arena',
 ];
 
-export default function App() {
-  const [language, setLanguage] = useState(() => { try { return localStorage.getItem('village-language') === 'en-US' ? 'en-US' : 'pt-BR'; } catch { return 'pt-BR'; } });
+export default function App({ showOpening = false }) {
+  const [openingSetup, setOpeningSetup] = useState(() => {
+    if (!showOpening) return false;
+    try { return localStorage.getItem('portfolio-opening-completed') !== '1'; }
+    catch { return true; }
+  });
+  const openingVisible = openingSetup;
+  const focusAfterOpening = useRef(false);
+  useEffect(() => {
+    if (openingVisible || !focusAfterOpening.current) return;
+    focusAfterOpening.current = false;
+    document.getElementById('portfolio')?.focus({ preventScroll: true });
+  }, [openingVisible]);
+  const [language, setLanguage] = useState(loadPortfolioLanguage);
   const en = language === 'en-US';
   const commitId = process.env.REACT_APP_BUILD_VERSION;
   const displayedVersion = commitId && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commitId) ? commitId.slice(0,12) : (en ? 'unavailable' : 'indisponível');
@@ -590,7 +601,7 @@ export default function App() {
     previousFocus.current.focus();
     previousFocus.current = null;
   }, [selected]);
-  const updateAudio = async next => {
+  const updateAudio = async (next, startMusic = true) => {
     const revision = ++audioRevision.current;
     preferences.current = next; soundRequested.current = next.master; setAudioSettings(next); setAudioNotice('');
     try { localStorage.setItem('village-audio', JSON.stringify(next)); } catch { /* Private mode can block storage. */ }
@@ -599,7 +610,7 @@ export default function App() {
     document.querySelectorAll('audio[data-narration]').forEach(a => { a.muted = !next.master || !next.narration; if (a.muted && !a.paused) a.pause(); });
     if (!next.master) { effects.current.mute(); bg.current.pause(); return; }
     if (!next.music) bg.current.pause();
-    const musicAttempt = next.music ? bg.current.play().then(() => true).catch(() => false) : Promise.resolve(true);
+    const musicAttempt = next.music && startMusic ? bg.current.play().then(() => true).catch(() => false) : Promise.resolve(true);
     const effectAttempt = next.interactions ? effects.current.enable() : Promise.resolve(true);
     if (!next.interactions) effects.current.mute();
     const [effectsReady, musicReady] = await Promise.all([effectAttempt, musicAttempt]);
@@ -608,6 +619,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (openingVisible) return;
     const removeActivationListeners = () => {
       window.removeEventListener('click', activate, true);
       window.removeEventListener('keydown', activate, true);
@@ -622,7 +634,7 @@ export default function App() {
     return removeActivationListeners;
     // Effects and any blocked music can start on the first trusted interaction.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [openingVisible]);
 
   const nexusMusic = nexusScore === 'battle' ? nexusBattleMusic : nexusScore === 'decision' ? omegaHangarMusic : omegaCommandMusic;
   const musicTracks = {
@@ -637,7 +649,7 @@ export default function App() {
 
   useEffect(() => {
     const audio = bg.current;
-    if (!audio || !preferences.current.master || !preferences.current.music) return;
+    if (openingVisible || !audio || !preferences.current.master || !preferences.current.music) return;
     const revision = audioRevision.current;
     let current = true;
     audio.play().catch(error => {
@@ -645,7 +657,7 @@ export default function App() {
       setAudioNotice(en ? 'Could not start the music. Try enabling it in audio settings.' : 'Não foi possível iniciar a música. Tente ativá-la nas configurações de áudio.');
     });
     return () => { current = false; };
-  }, [musicTrack, en]);
+  }, [musicTrack, en, openingVisible]);
 
   useEffect(() => { if (inOmega || inDungeon || inThrone || inLake || inRuins || inCursedCastle || reading) effects.current.stopWeather?.(); }, [inOmega, inDungeon, inThrone, inLake, inRuins, inCursedCastle, reading]);
 
@@ -658,6 +670,13 @@ export default function App() {
   const changeLanguage = value => { speech.current.stop(); setSpeaking(false); setVoiceNotice(''); setAudioNotice(''); setLanguage(value); try { localStorage.setItem('village-language', value); } catch {} };
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const setReading = value => updateAccessibility({ ...accessibility, readingMode: value });
+  const enterPortfolio = (readingMode, master) => {
+    setReading(readingMode);
+    updateAudio({ ...preferences.current, master }, false);
+    try { localStorage.setItem('portfolio-opening-completed', '1'); } catch { /* Storage may be unavailable. */ }
+    focusAfterOpening.current = true;
+    setOpeningSetup(false);
+  };
   const openAccessibility = () => { keys.current.clear(); setAudioPanelOpen(false); setAccessibilityOpen(true); };
   const campaignMap = inOmega ? omegaMap : inCursedCastle
     ? castleCampaign[inRoyalArena ? 4 : inThroneEntrance ? 3 : inCastleCourtyard ? 2 : inCorridor ? 1 : 0]
@@ -758,6 +777,9 @@ export default function App() {
 
 
   return <div className={`app${reading ? ' reading-mode' : ''} text-${accessibility.textSize}${accessibility.highContrast ? ' high-contrast' : ''}${accessibility.simpleFont ? ' simple-font' : ''}${reduceMotion ? ' reduce-motion' : ''}`}>
+    {openingVisible ? <PortfolioOpening en={en} setup onEnter={enterPortfolio}>
+      <LanguageFlags language={language} onChange={changeLanguage} />
+    </PortfolioOpening> : <>
     <a className="skip-link" href="#portfolio" tabIndex={backgroundInert ? -1 : 0} aria-hidden={backgroundInert || undefined} onClick={e => { e.preventDefault(); document.getElementById('portfolio')?.focus(); }}>{en ? 'Skip to content' : 'Pular para o conteúdo'}</a>
     <div inert={backgroundInert || undefined} aria-hidden={backgroundInert || undefined}>
     <header id={reading ? "editorial-top" : undefined} className={reading ? "editorial-header" : undefined}><a className="brand" href="#portfolio" aria-label={en ? 'Felipe Santos, home' : 'Felipe Santos, início'}><span className="brand-mark">F<span>.</span></span><span>FELIPE SANTOS<small>{en ? 'SOFTWARE ENGINEER' : 'ENGENHEIRO DE SOFTWARE'}</small></span></a><div className="header-actions"><span className="edition" title={commitId || undefined}>{reading ? (en ? 'PORTFOLIO' : 'PORTFÓLIO') : en ? '3D PORTFOLIO' : 'PORTFÓLIO 3D'} · <Github size={14} aria-hidden="true" /> <span className="sr-only">Commit </span>{displayedVersion}</span><LanguageFlags language={language} onChange={changeLanguage} /><button className={reading ? "editorial-3d-toggle" : undefined} onClick={() => { endConversation(); setReading(!reading); }}><BookOpen size={16} /><span>{reading ? (en ? '3D mode' : 'Modo 3D') : en ? 'Reading mode' : 'Modo leitura'}</span></button><button onClick={() => { keys.current.clear(); setAccessibilityOpen(false); setAudioPanelOpen(true); }} aria-label={en ? 'Audio settings' : 'Configurações de áudio'} aria-haspopup="dialog">{sound ? <Volume2 size={18} /> : <VolumeX size={18} />}<span>{en ? 'Audio' : 'Áudio'}</span></button><div className="header-accessibility-actions"><button onClick={openAccessibility} aria-label={en ? 'Open accessibility settings' : 'Abrir acessibilidade'} aria-haspopup="dialog"><Accessibility size={18} /><span>{en ? 'Accessibility' : 'Acessibilidade'}</span></button>
@@ -801,7 +823,7 @@ export default function App() {
       <div hidden={!reading && (inOmega || inDungeon || inThrone || inLake || inRuins || inCursedCastle)}>
       {reading ? <ReadingPortfolio language={language} places={activePlaces}
         renderSection={index => <Content language={language} index={index} narrationEnabled={sound && audioSettings.narration} editorial />}
-        menuOpen={readingMenuOpen} setMenuOpen={setReadingMenuOpen} voiceEnabled={sound && audioSettings.voices} musicRef={bg}
+        menuOpen={readingMenuOpen} setMenuOpen={setReadingMenuOpen}
       /> : <>
       <div className="intro">
         {!showIntro && !reading && <h1 className="sr-only">{en ? 'Felipe Santos portfolio' : 'Portfólio de Felipe Santos'}</h1>}
@@ -913,6 +935,7 @@ export default function App() {
         </button></div></details></div> : <Content language={language} index={selected} narrationEnabled={sound && audioSettings.narration} />}</VillageParchment>}
     {accessibilityOpen && <AccessibilitySettings language={language} settings={accessibility} onChange={updateAccessibility} onClose={closeAccessibility} />}
     {audioPanelOpen && <AudioSettings language={language} settings={audioSettings} onChange={updateAudio} onClose={closeAudioPanel} notice={audioNotice} />}
+    </>}
     <audio ref={bg} src={musicTrack} loop preload="none" />
   </div>;
 }

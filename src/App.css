@@ -163,9 +163,9 @@
 }
 
 
-.app .header-actions .language-flags { display:flex; align-items:center; gap:5px; }
-.app .header-actions .language-flags button { min-width:44px; min-height:44px; padding:6px; display:grid; place-items:center; border:1px solid #50655e; border-radius:7px; background:#15212b; }
-.app .header-actions .language-flags button[aria-pressed="true"] { border-color:#e5c985; box-shadow:0 0 0 1px #e5c985; }
+.app .language-flags { display:flex; align-items:center; gap:5px; }
+.app .language-flags button { min-width:44px; min-height:44px; padding:6px; display:grid; place-items:center; border:1px solid #50655e; border-radius:7px; background:#15212b; }
+.app .language-flags button[aria-pressed="true"] { border-color:#e5c985; box-shadow:0 0 0 1px #e5c985; }
 .language-flags svg { display:block; width:28px; height:20px; border-radius:2px; }
 
 .app .camera-tools .weather-control { color:#d5e5e2; border-color:#6c8880; }

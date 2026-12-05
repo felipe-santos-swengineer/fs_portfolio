@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { isRunning, setTouchMovement } from './touchMovement';
 import { furnishRoyalHall } from './royalHallDecor';
 import TouchInteract from './TouchInteract';
@@ -137,7 +138,7 @@ export default function ThroneHall({ language = 'pt-BR', keys, onExit, onSpeak, 
       body.position.y=walking&&!live.current.reduceMotion?Math.abs(Math.sin(clock*10))*.07:0;
       if(!live.current.paused&&!live.current.reduceMotion)typingArms.forEach((arm,i)=>{arm.rotation.x=-.65+Math.sin(clock*4+i*Math.PI)*.08;});
       if(!live.current.paused&&!live.current.reduceMotion)flames.forEach((flame,i)=>{flame.scale.y=.9+Math.sin(clock*7+i)*.12;});
-      controls.enabled=!live.current.paused;controls.enableDamping=!live.current.reduceMotion;controls.update();decor.update(camera);door.visible=decor.entry.visible;renderer.render(scene,camera);frame=requestAnimationFrame(draw);
+      controls.enabled=!live.current.paused;controls.enableDamping=!live.current.reduceMotion;controls.update();decor.update(camera);door.visible=decor.entry.visible;renderMapFrame(renderer, scene,camera);frame=requestAnimationFrame(draw);
     };
     const visibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;previous=0;clear();}else if(!frame){previous=0;frame=requestAnimationFrame(draw);}};
     document.addEventListener('visibilitychange',visibility);if(!document.hidden)frame=requestAnimationFrame(draw);

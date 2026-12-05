@@ -1,8 +1,10 @@
 import { attachCombatFlash, groundDangerGeometry } from './combatFeedback';
 import * as THREE from 'three';
+import { createWitchWaterMaterial } from './witchWater';
 
 export const WITCH_LIVES = 3;
 export const WITCH_LIGHTNING_HITS = 3;
+export const WITCH_GHOST_COUNT = WITCH_LIGHTNING_HITS - 1;
 const WAVES_PER_STRIKE = 3;
 export const WITCH_WAVES = WITCH_LIGHTNING_HITS * WAVES_PER_STRIKE;
 const CELL_SIZE = 4;
@@ -69,20 +71,46 @@ export function witchLightningProgress(battle) {
   return 0;
 }
 
-function createPoisonSweep(position, across, direction, pass, hit = false) {
-  const edge = across ? 16 : 21;
-  const lane = THREE.MathUtils.clamp(across ? position.z : position.x, across ? -21 : -16, across ? 21 : 16);
+export function witchGhostPoint(index, x, z) {
+  const yaw = (index + 1) * Math.PI / 2;
   return {
-    elapsed: 0,
-    across, direction, pass, hit,
-    drops: Array.from({ length: POISON_COUNT }, (_, index) => {
-      const along = direction * THREE.MathUtils.lerp(-edge, edge, index / (POISON_COUNT - 1));
-      return { x: across ? along : lane, z: across ? lane : along, at: POISON_FALL + index * POISON_INTERVAL };
-    }),
+    x: THREE.MathUtils.clamp(x * Math.cos(yaw) + z * (16 / 21) * Math.sin(yaw), -16, 16),
+    z: THREE.MathUtils.clamp(z * Math.cos(yaw) - x * (21 / 16) * Math.sin(yaw), -21, 21),
   };
 }
 
-function startWitchWave(battle, position) {
+export function witchPoisonRoute(position, origin, reserved = new Set()) {
+  const x = THREE.MathUtils.clamp(position.x, -16, 16);
+  const z = THREE.MathUtils.clamp(position.z, -21, 21);
+  const step = Math.PI / 4;
+  const nearest = Math.round(Math.atan2(z - origin.z, x - origin.x) / step);
+  const bearing = [0, 1, -1, 2, -2].map(offset => (nearest + offset + 8) % 8)
+    .find(candidate => !reserved.has(candidate));
+  reserved.add(bearing);
+  const dx = Math.round(Math.cos(bearing * step));
+  const dz = Math.round(Math.sin(bearing * step));
+  // Clip the attack line to the courtyard, with the target on the line and the start on the attacker's side.
+  const reach = (coordinate, velocity, edge) => velocity === 0 ? Infinity : edge - Math.sign(velocity) * coordinate;
+  const before = Math.min(reach(x, -dx, 16), reach(z, -dz, 21));
+  const after = Math.min(reach(x, dx, 16), reach(z, dz, 21));
+  return Array.from({ length: POISON_COUNT }, (_, index) => {
+    const along = THREE.MathUtils.lerp(-before, after, index / (POISON_COUNT - 1));
+    return { x: x + along * dx, z: z + along * dz, at: POISON_FALL + index * POISON_INTERVAL };
+  });
+}
+
+function createPoisonSweep(position, across, direction, pass, ghostCount, origins, hit = false) {
+  const reserved = new Set();
+  const fallback = across ? { x: -direction * 16, z: position.z } : { x: position.x, z: -direction * 21 };
+  const drops = witchPoisonRoute(position, origins?.[0] ?? fallback, reserved);
+  return {
+    elapsed: 0, across, direction, pass, hit, drops,
+    echoes: Array.from({ length: Math.min(ghostCount, WITCH_GHOST_COUNT) }, (_, index) =>
+      witchPoisonRoute(position, origins?.[index + 1] ?? witchGhostPoint(index, fallback.x, fallback.z), reserved)),
+  };
+}
+
+function startWitchWave(battle, position, origins) {
   battle.wave++;
   battle.safe = safeCells(position, battle.wave);
   battle.hit = false;
@@ -90,7 +118,7 @@ function startWitchWave(battle, position) {
   if (battle.poisonWaves.includes(battle.wave)) {
     const across = battle.poisonWaves.indexOf(battle.wave) !== 1;
     const direction = (across ? position.x : position.z) < 0 ? -1 : 1;
-    battle.poison = createPoisonSweep(position, across, direction, 1);
+    battle.poison = createPoisonSweep(position, across, direction, 1, battle.strikes, origins);
     return 'poisonWarning';
   }
   return 'warning';
@@ -102,16 +130,17 @@ export function witchPoisonProgress(battle) {
     : Math.min(1, battle.poison.elapsed / POISON_TRAVEL);
 }
 
-export function advanceWitchBattle(battle, dt, position) {
+export function advanceWitchBattle(battle, dt, position, origins) {
   if (!timings[battle.phase]) return;
   battle.remaining -= dt;
   if (battle.phase === 'poison') {
     const sweep = battle.poison;
     const previous = sweep.elapsed;
     sweep.elapsed += dt;
-    if (!sweep.hit && sweep.drops.some(drop => drop.at <= sweep.elapsed
+    const crossesPlayer = drops => drops.some(drop => drop.at <= sweep.elapsed
       && drop.at + POISON_LIFETIME > previous
-      && Math.hypot(position.x - drop.x, position.z - drop.z) <= POISON_RADIUS)) {
+      && Math.hypot(position.x - drop.x, position.z - drop.z) <= POISON_RADIUS);
+    if (!sweep.hit && (crossesPlayer(sweep.drops) || sweep.echoes.some(crossesPlayer))) {
       sweep.hit = true;
       battle.lives--;
       if (!battle.lives) {
@@ -135,12 +164,12 @@ export function advanceWitchBattle(battle, dt, position) {
     else if (battle.phase === 'poison' && battle.poison.pass === 1) {
       const { across, direction, hit } = battle.poison;
       battle.phase = 'poisonWarning';
-      battle.poison = createPoisonSweep(position, across, -direction, 2, hit);
+      battle.poison = createPoisonSweep(position, across, -direction, 2, battle.strikes, origins, hit);
     } else if (battle.phase === 'poison') {
       battle.phase = 'warning';
       battle.safe = safeCells(position, battle.wave);
       battle.poison = null;
-    } else battle.phase = startWitchWave(battle, position);
+    } else battle.phase = startWitchWave(battle, position, origins);
     battle.remaining = timings[battle.phase] ?? 0;
   }
   if (battle.phase === 'shock' && !battle.hit && !isWitchRefuge(battle.safe, position)) {
@@ -150,12 +179,12 @@ export function advanceWitchBattle(battle, dt, position) {
   }
 }
 
-export function createWitchPoison(scene) {
+export function createWitchPoison(scene, ghostIndex = null) {
   const trail = new THREE.Group();
   trail.visible = false;
   const { geometry, pool, outlineGeometry, outline } = groundDangerGeometry(POISON_RADIUS);
   const splashGeometry = new THREE.SphereGeometry(.22, 8, 6);
-  const splashMaterial = new THREE.MeshBasicMaterial({ color: '#7dff28' });
+  const splashMaterial = new THREE.MeshBasicMaterial({ color: ghostIndex === null ? '#7dff28' : '#bfa9ff' });
   const markers = Array.from({ length: POISON_COUNT }, () => {
     const marker = new THREE.Group();
     const surface = new THREE.Mesh(geometry, pool);
@@ -175,10 +204,11 @@ export function createWitchPoison(scene) {
   scene.add(trail);
   return (battle, spout, reduced) => {
     const warning = battle.phase === 'poisonWarning';
-    trail.visible = warning || battle.phase === 'poison';
+    const drops = ghostIndex === null ? battle.poison?.drops : battle.poison?.echoes[ghostIndex];
+    trail.visible = Boolean(drops && (warning || battle.phase === 'poison'));
     if (!trail.visible) return;
     markers.forEach(({ marker, surface, ring, splash, spill, origin }, index) => {
-      const drop = battle.poison.drops[index];
+      const drop = drops[index];
       const age = battle.poison.elapsed - drop.at;
       marker.position.set(drop.x, .045, drop.z);
       const active = !warning && age >= 0 && age < POISON_LIFETIME;
@@ -202,68 +232,24 @@ export function createWitchBattleFloor(scene) {
   scene.add(floor);
   const tile = new THREE.PlaneGeometry(CELL_SIZE, CELL_SIZE);
   tile.rotateX(-Math.PI / 2);
-  const refuges = Array.from({ length: 3 }, () => new THREE.Vector2());
-  const waterMaterial = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      refuges: { value: refuges },
-      time: { value: 0 },
-      fogColor: { value: scene.fog?.color ?? new THREE.Color('#505b65') },
-      fogDensity: { value: scene.fog?.density ?? 0 },
-    },
-    vertexShader: `
-      varying vec2 ground;
-      varying float distanceToCamera;
-      void main() {
-        ground = (modelMatrix * vec4(position, 1.0)).xz;
-        vec4 view = modelViewMatrix * vec4(position, 1.0);
-        distanceToCamera = -view.z;
-        gl_Position = projectionMatrix * view;
-      }
-    `,
-    fragmentShader: `
-      uniform vec2 refuges[3];
-      uniform float time;
-      uniform vec3 fogColor;
-      uniform float fogDensity;
-      varying vec2 ground;
-      varying float distanceToCamera;
-      void main() {
-        for (int i = 0; i < 3; i++) {
-          vec2 delta = abs(ground - refuges[i]);
-          if (max(delta.x, delta.y) <= ${(CELL_SIZE / 2).toFixed(1)}) discard;
-        }
-        float ripple = sin(ground.y * 5.4 + sin(ground.x * 0.85 + ground.y * 0.32) * 2.4 + time * 2.0);
-        float reflection = sin(ground.x * 2.0 - ground.y * 0.7 - time * 1.6);
-        float shine = smoothstep(0.82, 1.0, ripple) * smoothstep(-0.45, 0.85, reflection);
-        vec3 color = mix(vec3(0.035, 0.12, 0.17), vec3(0.16, 0.31, 0.39), shine);
-        float fog = 1.0 - exp(-pow(fogDensity * distanceToCamera, 2.0));
-        gl_FragColor = vec4(mix(color, fogColor, fog), 0.68 + shine * 0.16);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
+  const waterMaterial = createWitchWaterMaterial(scene);
   const waterGeometry = new THREE.PlaneGeometry(35.6, 47.6);
   waterGeometry.rotateX(-Math.PI / 2);
   const water = new THREE.Mesh(waterGeometry, waterMaterial);
   water.position.y = .014;
   floor.add(water);
-  const chargeMaterial = new THREE.MeshBasicMaterial({ color: '#313de9', transparent: true, opacity: .52, depthWrite: false });
-  const charged = new THREE.InstancedMesh(tile, chargeMaterial, cells.length);
-  const arcMaterial = new THREE.MeshBasicMaterial({ color: '#c3efff', transparent: true, opacity: .88, depthWrite: false });
-  const zigzag = [[-1, 0], [-.52, .16], [-.28, -.18], [.11, .21], [.46, -.09], [1, .05]];
-  const ribbon = new THREE.Shape();
-  zigzag.forEach(([x, y], i) => { if (i === 0) ribbon.moveTo(x, y); else ribbon.lineTo(x, y); });
-  [...zigzag].reverse().forEach(([x, y]) => ribbon.lineTo(x, y - .065));
-  ribbon.closePath();
-  const arcGeometry = new THREE.ShapeGeometry(ribbon);
-  arcGeometry.rotateX(-Math.PI / 2);
-  const arcs = new THREE.InstancedMesh(arcGeometry, arcMaterial, cells.length * 4);
-  charged.renderOrder = 1;
-  arcs.renderOrder = 2;
-  charged.frustumCulled = arcs.frustumCulled = false;
-  floor.add(charged, arcs);
+
+  const droplets = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(1, 0),
+    new THREE.MeshBasicMaterial({ color: '#b8e5ff', transparent: true, opacity: .72, depthWrite: false }),
+    28,
+  );
+  droplets.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  droplets.frustumCulled = false;
+  droplets.visible = false;
+  droplets.renderOrder = 2;
+  floor.add(droplets);
+  const droplet = new THREE.Object3D();
 
   const pads = Array.from({ length: 3 }, () => {
     const pad = new THREE.Group();
@@ -282,63 +268,88 @@ export function createWitchBattleFloor(scene) {
     return pad;
   });
 
-  const transform = new THREE.Matrix4(), arc = new THREE.Object3D();
   function update(battle) {
     floor.visible = battle.phase !== 'won' && battle.phase !== 'lost';
-    charged.visible = arcs.visible = battle.phase === 'shock';
     if (!floor.visible) return;
-    const safeIndices = new Set(battle.safe.map(cell => cell.index));
     pads.forEach((pad, index) => {
       const { x, z } = battle.safe[index];
       pad.position.set(x, 0, z);
-      refuges[index].set(x, z);
+      waterMaterial.uniforms.refuges.value[index].set(x, z);
     });
-    let tileIndex = 0, arcIndex = 0;
-    for (const cell of cells) {
-      if (safeIndices.has(cell.index)) continue;
-      charged.setMatrixAt(tileIndex++, transform.makeTranslation(cell.x, .02, cell.z));
-      for (let i = 0; i < 4; i++) {
-        arc.position.set(cell.x + (i % 2 ? .9 : -.9), .068, cell.z + (i > 1 ? .9 : -.9));
-        arc.scale.set(.62 + ((cell.index + i) % 4) * .07, 1, .85 + i * .15);
-        arc.rotation.y = cell.index + i;
-        arc.updateMatrix();
-        arcs.setMatrixAt(arcIndex++, arc.matrix);
-      }
-    }
-    charged.count = tileIndex;
-    arcs.count = arcIndex;
-    charged.instanceMatrix.needsUpdate = arcs.instanceMatrix.needsUpdate = true;
   }
-  function animate(time, reduced) {
-    waterMaterial.uniforms.time.value = reduced ? 0 : time;
-    arcMaterial.opacity = reduced ? .88 : .76 + Math.sin(time * 6) * .12;
+  function animate(time, reduced, battle, impact, raining) {
+    const uniforms = waterMaterial.uniforms;
+    const elapsed = battle.phase === 'shock' ? Math.max(0, timings.shock - battle.remaining) : -1;
+    uniforms.time.value = reduced ? 0 : time;
+    uniforms.rain.value = Number(raining);
+    uniforms.reduced.value = reduced;
+    uniforms.shock.value = elapsed;
+    uniforms.impact.value.set(impact.x, impact.z);
+
+    droplets.visible = !reduced && elapsed >= 0 && elapsed < .58;
+    if (!droplets.visible) return;
+    droplets.position.set(impact.x, 0, impact.z);
+    droplets.material.opacity = .72 * (1 - elapsed / .58);
+    for (let i = 0; i < droplets.count; i++) {
+      const angle = i * 2.399963;
+      const distance = elapsed * (2 + (i % 6) * .55);
+      const height = Math.max(.04, elapsed * (2.4 + (i % 4) * .8) - 7 * elapsed * elapsed);
+      droplet.position.set(Math.cos(angle) * distance, height, Math.sin(angle) * distance);
+      droplet.scale.set(.035, .10, .035).multiplyScalar(1 + (i % 3) * .24);
+      droplet.updateMatrix();
+      droplets.setMatrixAt(i, droplet.matrix);
+    }
+    droplets.instanceMatrix.needsUpdate = true;
   }
   return { update, animate };
 }
 
-export function createWitchLightning(scene) {
+export function createWitchLightning(scene, groundStrike = false, lightEnabled = true) {
   const bolt = new THREE.Group();
   bolt.visible = false;
   const material = new THREE.MeshBasicMaterial({ color: '#d1f5ff', fog: false });
   const points = [[0, 1, 0], [.75, 2.6, .2], [-.35, 4.5, -.28], [.7, 6.7, 0], [.05, 9, .35], [1.2, 13, .1]]
     .map(point => new THREE.Vector3(...point));
   const up = new THREE.Vector3(0, 1, 0);
-  points.slice(1).forEach((point, index) => {
-    const start = points[index], direction = point.clone().sub(start);
-    const segment = new THREE.Mesh(new THREE.CylinderGeometry(.09, .13, direction.length(), 5), material);
-    segment.position.copy(start).lerp(point, .5);
+  const haloMaterial = groundStrike ? new THREE.MeshBasicMaterial({
+    color: '#4897ff', transparent: true, opacity: .28, depthWrite: false,
+    blending: THREE.AdditiveBlending, fog: false,
+  }) : null;
+  const addSegment = (start, end, width) => {
+    const direction = end.clone().sub(start);
+    const segment = new THREE.Mesh(new THREE.CylinderGeometry(width * .75, width, direction.length(), 5), material);
+    segment.position.copy(start).lerp(end, .5);
     segment.quaternion.setFromUnitVectors(up, direction.normalize());
     bolt.add(segment);
+    if (haloMaterial) {
+      const halo = new THREE.Mesh(segment.geometry, haloMaterial);
+      halo.position.copy(segment.position);
+      halo.quaternion.copy(segment.quaternion);
+      halo.scale.set(3.3, 1, 3.3);
+      bolt.add(halo);
+    }
+  };
+  points.slice(1).forEach((point, index) => {
+    addSegment(points[index], point, groundStrike ? .063 : .13);
+    if (groundStrike && index > 0 && index < 4) {
+      const side = index % 2 === 0 ? 1 : -1;
+      const fork = point.clone().add(new THREE.Vector3(side * .56, -.56, .36));
+      const tip = fork.clone().add(new THREE.Vector3(side * .55, -.57, -.28));
+      addSegment(point, fork, .035);
+      addSegment(fork, tip, .019);
+    }
   });
-  const light = new THREE.PointLight('#8bd6ff', 55, 12);
-  light.position.y = 1;
-  bolt.add(light);
+  if (lightEnabled) {
+    const light = new THREE.PointLight('#8bd6ff', 55, 12);
+    light.position.y = 1;
+    bolt.add(light);
+  }
   scene.add(bolt);
   return bolt;
 }
 
-export function createWitchGroundLightning(scene) {
-  const bolt = createWitchLightning(scene);
+export function createWitchGroundLightning(scene, lightEnabled = true) {
+  const bolt = createWitchLightning(scene, true, lightEnabled);
   const localStart = new THREE.Vector3(0, 1, 0);
   const localDirection = new THREE.Vector3(1.2, 12, .1);
   const length = localDirection.length();
@@ -360,18 +371,24 @@ export function createWitchGroundLightning(scene) {
 export function createWitchShockFlash(player, witch) {
   const white = new THREE.MeshBasicMaterial({ color: '#fff' });
   const blue = new THREE.MeshBasicMaterial({ color: '#56aaff' });
+  const red = new THREE.MeshBasicMaterial({ color: '#ff302c' });
   const duration = .8;
+  let poisoned = false;
 
   const attach = character => attachCombatFlash(character, duration, (elapsed, reduced) =>
     !reduced && Math.floor(elapsed / .2) % 2 === 0 ? white : blue);
-  const playerFlash = attach(player);
+  const playerFlash = attachCombatFlash(player, duration, (elapsed, reduced) => poisoned
+    ? (reduced || Math.floor(elapsed / .16) % 2 === 0 ? red : null)
+    : (!reduced && Math.floor(elapsed / .2) % 2 === 0 ? white : blue));
   const witchFlash = attach(witch);
   function reset() {
     playerFlash.reset();
     witchFlash.reset();
+    poisoned = false;
   }
   return {
-    player: playerFlash.trigger,
+    player() { poisoned = false; playerFlash.trigger(); },
+    poison() { poisoned = true; playerFlash.trigger(); },
     witch: witchFlash.trigger,
     update(dt, reduced) {
       playerFlash.update(dt, reduced);
@@ -382,6 +399,7 @@ export function createWitchShockFlash(player, witch) {
       reset();
       white.dispose();
       blue.dispose();
+      red.dispose();
     },
   };
 }

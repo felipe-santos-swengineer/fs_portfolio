@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { addRockVault, addTunnelRockwork } from './rockVault';
 import { createRiverRockGeometry, createRiverRockMaterial, RIVER_GREENS, RIVER_ROCK_COLORS, RIVER_STRATA } from './riverRock';
 import { isRunning, setTouchMovement } from './touchMovement';
@@ -282,7 +283,7 @@ export default function Ruins({ campaignNavigation,language,paused,reduceMotion,
       }
       horizon.position.x=camera.position.x;horizon.position.z=camera.position.z;
       const target=new THREE.Vector3(boat.position.x,1,boat.position.z), shift=target.clone().sub(orbit.target);
-      camera.position.add(shift); orbit.target.copy(target); orbit.enabled=!settings.current.paused && !talkingRef.current; orbit.enableDamping=!settings.current.reduceMotion; orbit.update(); keepPlayerVisible(camera,player,settings.current.paused?0:dt,reduced,gate.position.y); renderer.render(scene,camera);
+      camera.position.add(shift); orbit.target.copy(target); orbit.enabled=!settings.current.paused && !talkingRef.current; orbit.enableDamping=!settings.current.reduceMotion; orbit.update(); keepPlayerVisible(camera,player,settings.current.paused?0:dt,reduced,gate.position.y); renderMapFrame(renderer, scene,camera);
     };frame=requestAnimationFrame(animate);
     return()=>{returnToPassage.current=null;cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',pointerDown);renderer.domElement.removeEventListener('pointerup',pointerUp);renderer.domElement.removeEventListener('pointercancel',pointerCancel);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('blur',clear);clear();stopVoice.current?.();pirateSignRef.current=null;orbit.dispose();horizonTexture.dispose();haloTexture.dispose();pirateSignTexture.dispose();const geometries=new Set(),materials=new Set();
       scene.traverse(object=>{
@@ -301,7 +302,7 @@ export default function Ruins({ campaignNavigation,language,paused,reduceMotion,
     <MapControlGuide language={language} scene="ruins"/>
     {pirateNear && !talking && <button className="ruins-pirate-talk" onClick={talkPirate}>{en?'Talk to Duarte':'Conversar com Duarte'} <kbd>E</kbd></button>}
     {talking && <PirateDialogue ref={piratePanel} language={language} line={pirateLine} speaking={speaking} voiceEnabled={voiceEnabled} voiceNotice={voiceNotice} onSpeak={onSpeak} onStop={onStop} onNext={talkPirate} onClose={closePirate}/>}
-    <div className="ruins-status" aria-live="polite"><strong>{en?'Sunken Ruins Cove':'Enseada das Ruínas Submersas'}</strong><span>{error?(en?'3D is unavailable in this browser.':'O 3D não está disponível neste navegador.'):count===3?(en?'The gate is open. Approach to enter the tunnel.':'A porta se abriu. Aproxime-se para entrar no túnel.'):(en?`Activate the island runes: ${count}/3`:`Ative as runas das ilhas: ${count}/3`)}</span></div>
+    <div className="ruins-status" aria-live="polite" data-map-error={error ? "" : undefined}><strong>{en?'Sunken Ruins Cove':'Enseada das Ruínas Submersas'}</strong><span>{error?(en?'3D is unavailable in this browser.':'O 3D não está disponível neste navegador.'):count===3?(en?'The gate is open. Approach to enter the tunnel.':'A porta se abriu. Aproxime-se para entrar no túnel.'):(en?`Activate the island runes: ${count}/3`:`Ative as runas das ilhas: ${count}/3`)}</span></div>
     {(nearTunnel || near>=0)&&<button className="lake-portal-action" onClick={()=>{activate();if(!tunnelNearRef.current)mount.current?.querySelector('canvas')?.focus();}}>{nearTunnel?(en?'Enter tunnel':'Entrar no túnel'):(en?'Activate rune':'Ativar runa')} <kbd>E</kbd></button>}</div>
     <div className="lake-touch" aria-label={en?'Boat controls':'Controles do barco'}>{[['arrowleft',en?'Left':'Esquerda','←'],['arrowup',en?'Forward':'Frente','↑'],['arrowdown',en?'Back':'Trás','↓'],['arrowright',en?'Right':'Direita','→']].map(([key,label,symbol])=><button key={key} type="button" aria-label={label} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);press(key,true);}} onPointerUp={()=>press(key,false)} onPointerCancel={()=>press(key,false)} onLostPointerCapture={()=>press(key,false)}>{symbol}</button>)}<TouchInteract language={language} scene={mount} disabled={paused || talking || !(pirateNear || nearTunnel || (near >= 0 && !activated[near]))} /></div></section>;
 }

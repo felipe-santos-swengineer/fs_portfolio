@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { isRunning, setTouchMovement } from './touchMovement';
 import { createCourtyardGarden } from './courtyardGarden';
 import TouchInteract from './TouchInteract';
@@ -11,6 +12,8 @@ import { sceneFrameDelta } from './sceneFrameDelta';
 import { COURTYARD_EXIT_Z, createCourtyardRewards } from './castleCourtyardProgress';
 import { createCourtyardWitch, witchDialogue, witchLineAt, witchVoices, WITCH_DIALOGUE_AT, WITCH_FLIGHT_END, WITCH_LAUGH_AT, WITCH_SCENE_END } from './courtyardWitch';
 import { advanceWitchBattle, createWitchBattle, createWitchBattleFloor, createWitchGroundLightning, createWitchLightning, createWitchPoison, createWitchShockFlash, isWitchRefuge, witchGroundCastProgress, witchLightningProgress, witchPoisonProgress, WITCH_LIGHTNING_HITS, WITCH_LIVES, WITCH_WAVES } from './witchBattle';
+import { createWitchWaterMaterial } from './witchWater';
+import { createWitchGhosts } from './witchGhosts';
 import { createThroneEntrance, BOARD_Z, THRONE_DOOR_Z } from './throneEntrance';
 import { furnishThroneEntrance } from './throneEntranceDecor';
 import WizardChess from './WizardChess';
@@ -18,7 +21,7 @@ import './Lake.css';
 import './CursedCastle.css';
 import './DragonChamber.css';
 
-export default function CursedCastleCourtyard({ campaignNavigation,language,paused,reduceMotion,onExit,onAdvance,onSound,onWeather,onEncounterChange,onSpeak,onStopVoice,voiceEnabled,weatherEffects=true,interior=false,completed=false,throneUnlocked=false,onThroneUnlock,onChessPieceFocus,onChessAttack,onChessOpenChange}) {
+export default function CursedCastleCourtyard({ campaignNavigation,language,paused,reduceMotion,onExit,onAdvance,onSound,onWeather,onEncounterChange,onSpeak,onStopVoice,voiceEnabled,getVoiceMouthLevel,getLaughMouthLevel,weatherEffects=true,interior=false,completed=false,throneUnlocked=false,onThroneUnlock,onChessPieceFocus,onChessAttack,onChessOpenChange}) {
   const mount=useRef(null),keys=useRef(new Set()),state=useRef({});
   const [chessOpen, setChessOpen] = useState(false);
   useEffect(() => {
@@ -88,7 +91,7 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
     closeChess();
     releaseSeal();
   };
-  state.current={onChessAttack,chessOpen,throneUnlocked,chessBoard,showChess,paused,reduceMotion,onSound,onWeather,onEncounterChange,onAdvance,weatherEffects};
+  state.current={onChessAttack,chessOpen,throneUnlocked,chessBoard,showChess,paused,reduceMotion,onSound,onWeather,onEncounterChange,onAdvance,weatherEffects,voiceEnabled,getVoiceMouthLevel,getLaughMouthLevel};
   const sceneActive = useRef(false);
   const skipScene = useRef(null);
   const restartFight = useRef(null);
@@ -124,7 +127,7 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
     ground.rotation.x = -Math.PI / 2;
     const garden = interior ? null : createCourtyardGarden(scene, completed);
 
-    const puddleMaterial = new THREE.MeshStandardMaterial({ color: '#52636d', roughness: .18, metalness: .35 });
+    const puddleMaterial = createWitchWaterMaterial(scene, true);
     const rainPuddles = new THREE.Group();
     scene.add(rainPuddles);
     for (let i = 0; i < 15; i++) {
@@ -179,6 +182,8 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
     let near = false;
     rewards.exit.visible = completed;
     const witch = createCourtyardWitch(scene, { mesh, sphere, cylinder });
+    const ghosts = interior ? null : createWitchGhosts(scene, { mesh, sphere, cylinder });
+    const poisonOrigins = [witch.root.position, ...(ghosts?.origins ?? [])];
     const shockFlash = createWitchShockFlash(player, witch.root);
     const battleFloor = createWitchBattleFloor(scene);
     const updatePoison = createWitchPoison(scene);
@@ -195,6 +200,7 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
     const orbitCamera = camera.clone();
     const orbit=allowRunAndRotate(new OrbitControls(orbitCamera,renderer.domElement));orbit.target.set(0,walkingViewHeight,player.position.z);orbit.enablePan=false;orbit.enableDamping=true;orbit.minDistance=5;orbit.maxDistance=15;orbit.maxPolarAngle=Math.PI/2-.07;orbit.update();
     const target = new THREE.Vector3(), cameraShift = new THREE.Vector3();
+    const playerSight = new THREE.Vector3();
     const resize=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(el);resize();
     const clear=()=>keys.current.clear(),down=e=>{if (state.current.chessOpen && !state.current.paused && e.key === 'Escape') {
       chessInteraction.current?.onClose();
@@ -243,6 +249,7 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
     };
     const endFight = () => {
       clear();
+      ghosts?.hide();
       battleFloor.update(battle);
       updatePoison(battle);
       updateGroundLightning(false);
@@ -277,6 +284,7 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
     };
     const startFight = () => {
       shockFlash.reset();
+      ghosts?.hide();
       battle = createWitchBattle(player.position);
       fightTime = witchFlightTime = 0;
       battleFloor.update(battle);
@@ -334,9 +342,12 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
       const dt = sceneFrameDelta(now, last);
       last = now;
       const { paused: isPaused, reduceMotion: reduced, onSound } = state.current;
+      witch.mouth.scale.y = .36;
       garden?.update(isPaused ? 0 : dt, battle?.phase, reduced, time);
       rain.visible = !interior && state.current.weatherEffects;
       rainPuddles.visible = rain.visible && !battle && !completed;
+      puddleMaterial.uniforms.time.value = reduced ? 0 : time;
+      puddleMaterial.uniforms.reduced.value = reduced;
       state.current.onWeather?.(rain.visible && !isPaused ? 1 : 0);
       if (throne) {
         const { chessBoard, throneUnlocked } = state.current;
@@ -362,7 +373,7 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
           const hudFraction = (game.hudHeight.current + 16) / el.clientHeight;
           const chessCamera = throne.view(camera.aspect, hudFraction);
           entranceDecor.updateArchitectureView(chessCamera.position, true);
-          renderer.render(scene, chessCamera);
+          renderMapFrame(renderer, scene, chessCamera);
           return;
         }
       }
@@ -451,7 +462,7 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
         if (battle && battle.phase !== 'lost' && battle.phase !== 'won') {
           fightTime += dt;
           const lastPhase = battle.phase, lastLives = battle.lives, wasShocked = battle.hit;
-          advanceWitchBattle(battle, dt, player.position);
+          advanceWitchBattle(battle, dt, player.position, poisonOrigins);
           if (battle.hit && !wasShocked) shockFlash.player();
           if (lastPhase !== battle.phase) {
             battleFloor.update(battle);
@@ -486,9 +497,12 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
               endFight();
             }
           }
-          if (battle.lives < lastLives) onSound?.('witch-hit');
+          if (battle.lives < lastLives) {
+            if (lastPhase === 'poison') shockFlash.poison();
+            onSound?.('witch-hit');
+          }
           syncFight();
-          battleFloor.animate(fightTime, reduced);
+          battleFloor.animate(fightTime, reduced, battle, lightningImpact, rain.visible);
           const spinning = battle.phase === 'strike' || battle.phase === 'spin';
           const aerialPhase = spinning || ['ascent', 'descent', 'fall'].includes(battle.phase);
           const poisoning = battle.phase === 'poisonWarning' || battle.phase === 'poison';
@@ -523,7 +537,8 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
               pour = THREE.MathUtils.lerp(.35, 1, THREE.MathUtils.smoothstep(battle.poison.elapsed, 0, .12))
                 * (1 - THREE.MathUtils.smoothstep(battle.poison.elapsed, last.at, last.at + .45));
             }
-            witch.root.rotation.set(0, Math.atan2(last.x - first.x, last.z - first.z), reduced ? 0 : -.18);
+            witch.root.rotation.x = 0;
+            witch.root.rotation.z = reduced ? 0 : -.18;
           } else if (battle.phase === 'fall') {
             witch.root.position.y = .5 + (witch.root.position.y + 5.8 - .5) * (reduced ? 0 : lift);
             witch.root.rotation.x = reduced ? 0 : (1 - lift) * 1.2;
@@ -533,27 +548,24 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
             witch.root.rotation.x = !reduced && spinning ? .13 : 0;
           }
           if (spinning && !reduced) spinAngle += dt * 10;
-          const towardPlayer = Math.atan2(player.position.x - witch.root.position.x, player.position.z - witch.root.position.z);
-          if (!poisoning) {
-            const aim = battle.phase === 'groundCast' || battle.phase === 'shock'
-              ? Math.atan2(lightningImpact.x - witch.root.position.x, lightningImpact.z - witch.root.position.z)
-              : towardPlayer;
-            witch.root.rotation.y = aim + (!reduced && spinning ? spinAngle : 0);
-          }
           if (poisonExitTime > 0) {
             poisonExitTime = Math.max(0, poisonExitTime - dt);
             witch.root.position.lerp(poisonExit, poisonExitTime);
           }
+          const towardPlayer = Math.atan2(player.position.x - witch.root.position.x, player.position.z - witch.root.position.z);
+          witch.root.rotation.y = towardPlayer + (!reduced && spinning ? spinAngle : 0);
           const cackling = canLaugh && witchLaughing && !reduced;
           witch.head.rotation.x = cackling ? -.18 : 0;
-          witch.mouth.scale.y = cackling ? .55 + Math.abs(Math.sin(time * 11)) * .57 : .36;
+          if (!reduced) witch.mouth.scale.y += (state.current.getLaughMouthLevel?.('witch') ?? 0) * .8;
           lightning.visible = battle.phase === 'strike';
           if (lightning.visible) lightning.position.copy(witch.root.position);
           const cast = witchGroundCastProgress(battle);
-          witch.poseAttack(reduced && cast > 0 && cast < 1 ? (cast < .45 ? .44 : .72) : cast, pour);
-          updateGroundLightning(battle.phase === 'shock' && cast < .91,
-            witch.castingHand.getWorldPosition(attackOrigin), lightningImpact);
+          const pose = reduced && cast > 0 && cast < 1 ? (cast < .45 ? .44 : .72) : cast;
+          const bolt = battle.phase === 'shock' && cast < .91;
+          witch.poseAttack(pose, pour);
+          updateGroundLightning(bolt, witch.castingHand.getWorldPosition(attackOrigin), lightningImpact);
           updatePoison(battle, poisoning ? witch.spout.getWorldPosition(attackOrigin) : undefined, reduced);
+          ghosts?.update(battle, witch, player.position, lightningImpact, pose, bolt, pour, reduced, fightTime, dt);
         }
         shockFlash.update(dt, reduced);
         traveler.limbs.forEach((limb, i) => {
@@ -570,7 +582,11 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
         witch.root.rotation.z = reduced ? 0 : Math.sin(approach * Math.PI * 2) * .26;
         witch.cloak.rotation.x = .9 + (reduced ? 0 : Math.sin(sceneTime * 6) * .12);
         const cackling = sceneTime >= WITCH_LAUGH_AT && sceneTime < WITCH_DIALOGUE_AT;
-        witch.mouth.scale.y = reduced || (!cackling && spoken < 0) ? .36 : .55 + Math.abs(Math.sin(sceneTime * 11)) * .62;
+        const speechLevel = spoken >= 0 && state.current.voiceEnabled && !reduced && !isPaused
+          ? state.current.getVoiceMouthLevel?.() ?? 0 : 0;
+        const laughLevel = !reduced && !isPaused
+          ? state.current.getLaughMouthLevel?.('witch') ?? 0 : 0;
+        witch.mouth.scale.y = .36 + Math.max(speechLevel, laughLevel) * .8;
         witch.head.rotation.x = !reduced && cackling ? -.23 : 0;
 
         const zoom = reduced ? 1 : THREE.MathUtils.smoothstep(sceneTime, 3.2, 6);
@@ -581,7 +597,7 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
         look.y += reduced ? 1 : THREE.MathUtils.smoothstep(sceneTime, 0, .6);
         camera.lookAt(look);
         orbit.enabled = false;
-        renderer.render(scene, camera);
+        renderMapFrame(renderer, scene, camera);
         return;
       }
       target.set(player.position.x, flight ? encounterTargetHeight : walkingViewHeight, player.position.z);
@@ -590,17 +606,26 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
       orbit.enabled = !state.current.paused && !state.current.chessOpen;
       orbit.enableDamping = !state.current.reduceMotion;
       orbit.update();
-      camera.position.set(
-        THREE.MathUtils.clamp(orbitCamera.position.x, -17.45, 17.45),
-        orbitCamera.position.y,
-        THREE.MathUtils.clamp(orbitCamera.position.z, -23.45, 23.45),
-      );
+      const witchFight = battle && battle.phase !== 'lost' && battle.phase !== 'won';
+      if (witchFight) {
+        camera.position.copy(orbitCamera.position);
+        playerSight.copy(player.position);
+        playerSight.y += walkingViewHeight;
+        garden?.cutaway(camera.position, playerSight);
+      } else {
+        camera.position.set(
+          THREE.MathUtils.clamp(orbitCamera.position.x, -17.45, 17.45),
+          orbitCamera.position.y,
+          THREE.MathUtils.clamp(orbitCamera.position.z, -23.45, 23.45),
+        );
+        garden?.cutaway();
+      }
       const skyFocus = battle ? witchLightningProgress(battle) : 0;
       look.copy(target);
       if (skyFocus > 0) look.lerp(witch.root.position, reduced ? Number(battle.phase === 'strike' || battle.phase === 'spin') * .8 : skyFocus * .82);
       camera.lookAt(look);
       entranceDecor?.updateArchitectureView(camera.position);
-      renderer.render(scene,camera);};frame=requestAnimationFrame(animate);
+      renderMapFrame(renderer, scene,camera);};frame=requestAnimationFrame(animate);
     return()=>{chessControls.current=null;chessGesture.current=null;skipScene.current=null;restartFight.current=null;skipFight.current=null;rewardAction.current=null;state.current.onSound?.('witch-stop');state.current.onWeather?.(0);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('blur',clear);renderer.domElement.removeEventListener('wheel',wheelChess);clear();orbit.dispose();garden?.dispose();throne?.dispose();shockFlash.dispose();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(![...materials.values()].includes(m))m.dispose();});});materials.forEach(m=>m.dispose());renderer.dispose();renderer.domElement.remove();};
   },[completed, interior]);
   const press=(key,down)=>{if(paused||chessOpen||sceneActive.current)return;setTouchMovement(keys.current, key, down);};
@@ -617,7 +642,9 @@ export default function CursedCastleCourtyard({ campaignNavigation,language,paus
     poisonWarning: en ? 'Potion dash! Move out of the marked trail.' : 'Investida de poção! Saia da faixa marcada.',
     poison: en ? 'Avoid the red areas!' : 'Desvie das áreas vermelhas!',
     ascent: en ? 'The witch is rising into the storm.' : 'A bruxa está subindo em direção à tempestade.',
-    strike: en ? 'Lightning struck the witch!' : 'O raio atingiu a bruxa!',
+    strike: fight?.strikes === WITCH_LIGHTNING_HITS
+      ? (en ? 'The final strike defeated the witch!' : 'O último raio derrotou a bruxa!')
+      : (en ? 'The strike left a ghost! Watch the other directions.' : 'O raio deixou um fantasma! Cuidado com ataques de outras direções.'),
     spin: en ? 'The witch is spinning out of control!' : 'A bruxa está girando sem controle!',
     descent: en ? 'The witch is descending.' : 'A bruxa está descendo.',
     fall: en ? 'The witch is falling!' : 'A bruxa está caindo!',

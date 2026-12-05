@@ -285,7 +285,7 @@ export function buildNexusProjection(core) {
     head.rotation.x = Math.atan2(world.y - playerWorld.y, distance);
     head.rotation.order = 'YXZ';
     head.rotation.z = .035 * Math.sin(t * .8);
-    mouth.scale.y = !reduced && b.line && b.lineDelay<=0 ? 1 + .48 * Math.abs(Math.sin(b.lineTime * 15)) : 1;
+    mouth.scale.y = 1 + (state.speechLevel ?? 0) * .48;
     hair.forEach((strand, i) => { strand.rotation.z = reduced ? 0 : .042 * Math.sin(t * 1.6 + i*.4); });
 
     const kind = b.attack?.kind;

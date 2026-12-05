@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { setTouchMovement } from './touchMovement';
 import TouchInteract from './TouchInteract';
 import { useEffect, useRef, useState } from 'react';
@@ -164,7 +165,7 @@ export default function AncientTunnel({ campaignNavigation, language, paused, re
       } else clear();
       world.update(time, sceneDt, settings.current.reduceMotion, previousRegion);
       updateCamera();
-      renderer.render(scene, camera);
+      renderMapFrame(renderer, scene, camera);
     };
     frame = requestAnimationFrame(animate);
 

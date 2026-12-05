@@ -4,7 +4,7 @@ import PortfolioStartup from './components/PortfolioStartup';
 import VillageAudio from './audio/VillageAudio';
 import { projetos } from './content';
 
-jest.mock('./components/VillageScene', () => ({ __esModule: true, default: ({ onTalk, onOpen, onNear, onNearNpc, zoom, missionRound, weatherMode, villageArrival, skyLabTravel, onSkyLabArrival }) => <div data-testid="village-canvas" data-village-arrival={villageArrival || ''} data-weather={weatherMode} data-zoom={zoom} data-round={missionRound}><button onClick={() => onOpen(5)}>Simular entrada no castelo</button><button onClick={() => onOpen(4)}>Simular entrada no portal</button><button onClick={() => onOpen(6)}>Simular vitrine do mercado</button><button onClick={() => onOpen(7)}>Simular alimentos</button><button onClick={() => onOpen(8)}>Simular pocoes</button><button onClick={() => onTalk(0)}>Conversar com Bia</button><button onClick={() => onNearNpc(0)}>Aproximar da Bia</button><button onClick={() => onNear(0)}>Aproximar da taverna</button><button onClick={() => onNear(9)}>Aproximar do foguete</button>{skyLabTravel && <button onClick={() => onSkyLabArrival(skyLabTravel === "launch")}>Concluir viagem de teste</button>}</div> }));
+jest.mock('./components/VillageScene', () => ({ __esModule: true, default: ({ onTalk, onOpen, onNear, onNearNpc, zoom, missionRound, weatherMode, villageArrival, skyLabTravel, onSkyLabArrival }) => <div data-testid="village-canvas" data-village-arrival={villageArrival || ''} data-weather={weatherMode} data-zoom={zoom} data-round={missionRound}><canvas data-map-frame-ready="" tabIndex={0} /><button onClick={() => onOpen(5)}>Simular entrada no castelo</button><button onClick={() => onOpen(4)}>Simular entrada no portal</button><button onClick={() => onOpen(6)}>Simular vitrine do mercado</button><button onClick={() => onOpen(7)}>Simular alimentos</button><button onClick={() => onOpen(8)}>Simular pocoes</button><button onClick={() => onTalk(0)}>Conversar com Bia</button><button onClick={() => onNearNpc(0)}>Aproximar da Bia</button><button onClick={() => onNear(0)}>Aproximar da taverna</button><button onClick={() => onNear(9)}>Aproximar do foguete</button>{skyLabTravel && <button onClick={() => onSkyLabArrival(skyLabTravel === "launch")}>Concluir viagem de teste</button>}</div> }));
 jest.mock('./audio/VillageAudio', () => jest.fn());
 jest.mock('./assets/audio/music/village-bards-tale.mp3', () => 'village-track.mp3');
 jest.mock('./assets/audio/music/reading-forget-me-not.ogg', () => 'reading-track.ogg');
@@ -16,7 +16,7 @@ jest.mock('./assets/audio/music/rapids-theme.wav', () => 'rapids-track.wav');
 jest.mock('./assets/audio/music/cursed-castle.ogg', () => 'cursed-castle-track.ogg');
 jest.mock('./assets/audio/music/witch-battle.ogg', () => 'witch-battle-track.ogg');
 jest.mock('./components/ThroneHall', () => ({ __esModule: true, default: ({ onExit }) => <button onClick={onExit}>Sair do salao de teste</button> }));
-jest.mock('./components/Lake', () => ({ __esModule: true, default: ({ onExit, onEnterRapids }) => <><button onClick={onExit}>Sair do lago de teste</button><button onClick={onEnterRapids}>Entrar nas corredeiras de teste</button></> }));
+jest.mock('./components/Lake', () => ({ __esModule: true, default: ({ onExit, onEnterRapids }) => <><canvas data-testid="lake-frame" /><button onClick={onExit}>Sair do lago de teste</button><button onClick={onEnterRapids}>Entrar nas corredeiras de teste</button></> }));
 jest.mock('./components/Rapids', () => ({ __esModule: true, default: ({ onExit, onAdvance }) => <><button onClick={onExit}>Sair das corredeiras de teste</button><button onClick={onAdvance}>Avançar das corredeiras de teste</button></> }));
 jest.mock('./components/Ruins', () => ({ __esModule: true, default: ({ onExit, onEnterTunnel }) => <><button onClick={onExit}>Sair das ruínas de teste</button><button onClick={onEnterTunnel}>Entrar no túnel de teste</button></> }));
 jest.mock('./components/AncientTunnel', () => ({ __esModule: true, default: ({ onExit, onArrive, onReturnCove }) => <><button onClick={onExit}>Sair do túnel de teste</button><button onClick={onArrive}>Chegar à aldeia de teste</button><button onClick={onReturnCove}>Voltar à enseada de teste</button></> }));
@@ -46,6 +46,7 @@ afterEach(() => jest.restoreAllMocks());
 async function start() { await act(async () => { render(<App />); }); }
 
 test('a abertura salva as escolhas iniciais e reaparece sem o formulário na próxima aba', async () => {
+  localStorage.removeItem('village-accessibility');
   const firstVisit = render(<PortfolioStartup />);
   const loading = screen.getByRole('status');
   expect(loading.textContent).toContain('Iniciando jornada...');
@@ -77,6 +78,29 @@ test('a abertura inicia a vila em 3D e habilita o som quando escolhido', async (
   await act(async () => fireEvent.click(enter));
   expect(await screen.findByTestId('village-canvas')).toBeTruthy();
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+});
+
+test('keeps the archer visible until the destination draws its first frame', async () => {
+  localStorage.removeItem('village-accessibility');
+  localStorage.setItem('portfolio-opening-completed', '1');
+  render(<PortfolioStartup />);
+  const portal = await screen.findByRole('button', { name: 'Simular entrada no portal' }, { timeout: 5000 });
+  fireEvent.click(portal);
+  fireEvent.click(screen.getByRole('button', { name: /Lago das Interfaces/ }));
+
+  const frame = await screen.findByTestId('lake-frame');
+  const loading = screen.getByRole('status');
+  expect(loading.querySelector('[data-ready]').dataset.ready).toBe('false');
+  expect(screen.queryByRole('button', { name: 'Sair do lago de teste' })).toBeNull();
+
+  await act(async () => frame.setAttribute('data-map-frame-ready', ''));
+  expect(screen.getByRole('status')).toBe(loading);
+  expect(loading.querySelector('[data-ready]').dataset.ready).toBe('true');
+  const exit = await screen.findByRole('button', { name: 'Sair do lago de teste' }, { timeout: 5000 });
+  expect(loading.isConnected).toBe(false);
+
+  fireEvent.click(exit);
+  expect(screen.getByRole('button', { name: 'Simular entrada no portal' })).toBeTruthy();
 });
 
 function engine() { return VillageAudio.mock.results[VillageAudio.mock.results.length - 1].value; }
@@ -121,13 +145,14 @@ test('a oficina preserva os projetos e suas imagens', async () => {
   expect(dialog.querySelectorAll('audio')).toHaveLength(1);
 });
 
-test('o modo leitura oferece conteúdo profissional e duas narrações', async () => {
+test('o modo leitura oferece conteúdo profissional e a narração de Sobre mim', async () => {
   await start(); await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Modo leitura' })); });
   expect(screen.queryByLabelText('Vilarejo tridimensional do portfólio')).toBeNull();
   expect(screen.getByRole('heading', { name: 'Contato' })).toBeTruthy();
   const about = screen.getByRole('region', { name: 'Sobre mim' });
   expect(within(about).getAllByRole('heading', { level: 3 })[0].textContent).toBe('A curiosidade que move a jornada');
-  expect(document.querySelectorAll('audio[data-narration]')).toHaveLength(2);
+  expect(within(about).getByLabelText('Narração: A curiosidade que move a jornada')).toBeTruthy();
+  expect(screen.queryByText('Sobre os projetos')).toBeNull();
   expect(screen.getByRole('link', { name: /^E-mail: felipesantosswengineer/ }).getAttribute('href')).toBe('mailto:felipesantosswengineer@email.com');
 });
 

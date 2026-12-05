@@ -84,7 +84,6 @@ export const ENGLISH_VILLAGE_SIGNS = {
   'TECNOLOGIAS': 'TECHNOLOGIES', 'Toque para conhecer': 'Tap to explore',
   'E \u00b7 INTERAGIR': 'E \u00b7 INTERACT',
   'FOGUETE FS LAB': 'FS LAB ROCKET', 'E · Embarcar': 'E · Board',
-  'BASE DE LANÇAMENTO': 'LAUNCH STATION', 'Foguete FS Lab': 'FS Lab rocket',
   'LABORATÓRIO FS LAB': 'FS LAB LABORATORY', 'Estações de pesquisa': 'Research stations',
   'E · Abrir aplicação': 'E · Open application',
 };

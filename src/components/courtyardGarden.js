@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCourtyardCutaway } from './courtyardCutaway';
 
 // A single painted pavement keeps the joints and inlays below every combat overlay.
 function gardenPavement() {
@@ -78,8 +79,7 @@ export function createCourtyardGarden(scene, completed) {
     if (!batches.has(shape)) batches.set(shape, []);
     batches.get(shape).push([transform.matrix.clone(), color]);
   }
-  // The real camera is clamped inside +/-17.45 by +/-23.45. Keep the entire
-  // volume of every upright prop outside that rectangle, including its crown.
+  // Keep upright scenery outside the walkable arena. The combat camera can pass behind it.
   function arcade(x, z, yaw, ruined) {
     const part = (shape, color, u, y, depth, w, h, d, tilt = 0) =>
       place(shape, color, x + u * Math.cos(yaw) + depth * Math.sin(yaw), y,
@@ -158,18 +158,22 @@ export function createCourtyardGarden(scene, completed) {
 
   const material = new THREE.MeshStandardMaterial({ roughness: .84 });
   const tint = new THREE.Color();
+  const cutaway = createCourtyardCutaway();
   for (const [shape, instances] of batches) {
     const mesh = new THREE.InstancedMesh(shapes[shape], material, instances.length);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     instances.forEach(([matrix, color], index) => {
       mesh.setMatrixAt(index, matrix);
       mesh.setColorAt(index, tint.set(color));
     });
     scene.add(mesh);
+    cutaway.add(mesh, instances);
   }
   const glow = new THREE.PointLight('#aa86cd', completed ? 0 : 11, 12);
   glow.position.set(8, 3.1, az);
   scene.add(glow);
   return {
+    cutaway: cutaway.update,
     update(dt, phase, reduced, time) {
       const spent = completed || phase === 'won';
       const intensity = spent ? 0 : phase && phase !== 'lost' ? 17 : 11;

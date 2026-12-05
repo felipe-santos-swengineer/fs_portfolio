@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createAdventurer } from './VillageScene';
@@ -121,7 +122,7 @@ export default function Rapids({ campaignNavigation, language, paused, reduceMot
         sceneryTime += dt;
         scenery.update(sceneryTime);
       }
-      renderer.render(scene,camera);
+      renderMapFrame(renderer, scene,camera);
     };frame=requestAnimationFrame(animate);
     return () => {
       cancelAnimationFrame(frame);
@@ -162,7 +163,7 @@ export default function Rapids({ campaignNavigation, language, paused, reduceMot
     <MapControlGuide language={language} scene="rapids"/>
     <div className="rapids-hud"><span>{en?'Lives':'Vidas'}: {lives}</span><span>{en?'Descent':'Descida'}: {progress}%</span></div>
     {status!=='playing'&&<div className="rapids-overlay"><div className="rapids-card"><h2>{en?'Canyon Rapids':'Corredeiras do Desfiladeiro'}</h2>
-      <p>{error?(en?'3D is unavailable in this browser.':'O 3D não está disponível neste navegador.'):status==='ready'?(en?'The boat moves downstream on its own. Steer left and right to avoid rocks, logs and crocodiles.':'O barco desce sozinho. Mova-se para a esquerda e para a direita para desviar de pedras, troncos e crocodilos.'):status==='won'?(en?'You made it through the canyon!':'Você atravessou o desfiladeiro!'):(en?'The boat took too many hits. Try again!':'O barco sofreu muitas colisões. Tente novamente!')}</p>
+      <p data-map-error={error ? "" : undefined}>{error?(en?'3D is unavailable in this browser.':'O 3D não está disponível neste navegador.'):status==='ready'?(en?'The boat moves downstream on its own. Steer left and right to avoid rocks, logs and crocodiles.':'O barco desce sozinho. Mova-se para a esquerda e para a direita para desviar de pedras, troncos e crocodilos.'):status==='won'?(en?'You made it through the canyon!':'Você atravessou o desfiladeiro!'):(en?'The boat took too many hits. Try again!':'O barco sofreu muitas colisões. Tente novamente!')}</p>
       {!error&&(status==='ready'?<button onClick={start}>{en?'Start descent':'Começar descida'}</button>:<button onClick={retry}>{en?'Play again':'Jogar novamente'}</button>)}{status==='won'&&<button onClick={onAdvance}>{en?'Continue to ruins':'Avançar para as ruínas'}</button>}
     </div></div>}
     </div><div className="lake-touch" aria-label={en?'Steering controls':'Controles de direção'}>{[['arrowleft',en?'Left':'Esquerda','←'],['arrowright',en?'Right':'Direita','→']].map(([key,label,symbol])=><button key={key} type="button" aria-label={label} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);press(key,true);}} onPointerUp={()=>press(key,false)} onPointerCancel={()=>press(key,false)} onLostPointerCapture={()=>press(key,false)}>{symbol}</button>)}</div></section>;

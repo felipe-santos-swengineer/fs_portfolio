@@ -49,3 +49,22 @@ test('uma falha na reprodução mantém o diálogo em texto e permite tentar nov
   expect(speech.playing).toBe(false);
   expect(speech.speak('Texto sem gravação', VILLAGER_VOICES.Bia)).toBe(false);
 });
+
+test('a boca acompanha os trechos audíveis da gravação em vez da duração do áudio', () => {
+  const speech = new VillagerSpeech();
+  speech.speak('Frase', { clips: [{ text: 'Frase', src: 'voice.mp3', mouthEnvelope: '0906' }] });
+  const audio = speech.audio;
+  Object.assign(audio, { paused: false, readyState: 4, currentTime: .05 });
+  expect(speech.mouthLevel).toBe(1);
+  audio.currentTime = .09;
+  expect(speech.mouthLevel).toBe(0);
+  audio.currentTime = .13;
+  expect(speech.mouthLevel).toBeCloseTo(2 / 3);
+  audio.paused = true;
+  expect(speech.mouthLevel).toBe(0);
+  audio.paused = false;
+  audio.readyState = 2;
+  expect(speech.mouthLevel).toBe(0);
+  speech.stop();
+  expect(speech.mouthLevel).toBe(0);
+});

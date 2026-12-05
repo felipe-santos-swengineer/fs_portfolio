@@ -7,15 +7,16 @@ export function loadPortfolioLanguage() {
   catch { return 'pt-BR'; }
 }
 
-export default function PortfolioOpening({ en, setup = false, journeyReady = false, failed = false, reduceMotion = false, onEnter, children }) {
+export default function PortfolioOpening({ en, setup = false, overlay = false, journeyReady = false, failed = false, reduceMotion = false, onEnter, children }) {
   const [readingChoice, setReadingChoice] = useState(true);
   const [soundChoice, setSoundChoice] = useState(false);
 
-  return <main className={reduceMotion ? 'portfolio-opening reduce-motion' : 'portfolio-opening'} aria-labelledby="opening-title">
+  const titleId = setup ? 'opening-setup-title' : 'opening-title';
+  return <main className={['portfolio-opening', overlay && 'portfolio-opening-overlay', reduceMotion && 'reduce-motion'].filter(Boolean).join(' ')} aria-labelledby={titleId}>
     <div className="opening-panel">
       {setup ? <>
         <div className="opening-portal" aria-hidden="true"><Compass size={33} strokeWidth={1.25} /></div>
-        <h1 id="opening-title">Felipe Santos</h1>
+        <h1 id={titleId}>Felipe Santos</h1>
         <form onSubmit={event => { event.preventDefault(); onEnter(readingChoice, soundChoice); }}>
           {children}
           <fieldset aria-describedby="opening-hardware">
@@ -39,7 +40,7 @@ export default function PortfolioOpening({ en, setup = false, journeyReady = fal
           <button className="opening-enter" type="submit">{en ? 'Enter portfolio' : 'Entrar no portfólio'}<ArrowRight size={18} aria-hidden="true" /></button>
         </form>
       </> : <div className="opening-loading" role="status">
-        <h1 id="opening-title">{failed
+        <h1 id={titleId}>{failed
           ? (en ? 'Could not open the portfolio' : 'Não foi possível abrir o portfólio')
           : (en ? 'Starting the journey...' : 'Iniciando jornada...')}</h1>
         <div className="opening-journey" data-ready={journeyReady} aria-hidden="true">

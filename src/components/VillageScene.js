@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { isRunning } from './touchMovement';
 import { createVillageCraft, meadowTexture } from './villageCraft';
 import { createVillageWeather } from './VillageWeather';
@@ -513,7 +514,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
       camera.aspect = width / Math.max(height, 1);
       camera.updateProjectionMatrix();
       // Resizing clears the canvas, so refresh the held frame when necessary.
-      if (live.current.suspendFrames && !live.current.sceneHidden && !document.hidden) renderer.render(scene, camera);
+      if (live.current.suspendFrames && !live.current.sceneHidden && !document.hidden) renderMapFrame(renderer, scene, camera);
     };
     const observer = new ResizeObserver(resize); observer.observe(container); resize();
     const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2(); let start;
@@ -549,6 +550,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
     let frame, previous = 0, clock = 0, environmentTime = 0, portalContact = false, castleContact = false, oldNear = -2, oldNearNpc = -2, lastWeatherReport = -1, oldZoom = live.current.zoom, oldReset = live.current.resetKey;
     let flightTime = 0, handledLabTrip = null;
     const endLabTravel = destination => {
+      renderer.shadowMap.autoUpdate = true;
       atLab = destination === 'launch';
       handledLabTrip = destination;
       flightTime = 0;
@@ -574,6 +576,8 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
       const dt = previous ? Math.min(sceneFrameDelta(time, previous), .04) : 0;
       previous = time;
       const labTrip = live.current.skyLabTravel;
+      // The village is static during the flight. Reuse its last shadow map until landing.
+      renderer.shadowMap.autoUpdate = !labTrip || labTrip === handledLabTrip;
       if (!labTrip) handledLabTrip = null;
       if (labTrip && labTrip !== handledLabTrip) {
         controls.enabled = false;
@@ -586,7 +590,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
             const progress = THREE.MathUtils.smoothstep(flightTime, 0, 2.25);
             const rocket = world.skyLab.rocket;
             rocket.position.y = progress * (LAB_ORIGIN.y + 4.5);
-            const approach = THREE.MathUtils.smoothstep(progress, .91, 1);
+            const approach = THREE.MathUtils.smoothstep(flightTime, 1.2, 2.25);
             rocket.position.x = approach * (LAB_ARRIVAL.x - ROCKET_PAD.x);
             rocket.position.z = approach * (LAB_ARRIVAL.z - ROCKET_PAD.z);
             world.skyLab.rocketSign.visible = false;
@@ -599,7 +603,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
             if (progress >= 1) endLabTravel(labTrip);
           }
         }
-        controls.update(); renderer.render(scene, camera);
+        controls.update(); renderMapFrame(renderer, scene, camera);
         frame = requestAnimationFrame(draw);
         return;
       }
@@ -695,7 +699,7 @@ export default function VillageScene({ language = 'pt-BR', keys, compassRef, pau
       if (live.current.cameraTurn !== oldCameraTurn) { camera.position.sub(controls.target).applyAxisAngle(verticalAxis, (live.current.cameraTurn - oldCameraTurn) * Math.PI / 6).add(controls.target); oldCameraTurn = live.current.cameraTurn; }
       if (live.current.zoom !== oldZoom) { camera.position.sub(controls.target).multiplyScalar(oldZoom / live.current.zoom).add(controls.target); oldZoom = live.current.zoom; }
       if (live.current.resetKey !== oldReset) { controls.target.set(p.x, atLab ? LAB_ORIGIN.y + 1.1 : 1.1, p.z); camera.position.set(p.x + 13, atLab ? LAB_ORIGIN.y + 15 : 15, p.z + 18); oldReset = live.current.resetKey; }
-      controls.enabled = !live.current.paused; controls.enableDamping = !reducedMotion; controls.update(); if (compassRef?.current) compassRef.current.style.transform = `rotate(${-controls.getAzimuthalAngle()}rad)`; renderer.render(scene, camera); frame = requestAnimationFrame(draw);
+      controls.enabled = !live.current.paused; controls.enableDamping = !reducedMotion; controls.update(); if (compassRef?.current) compassRef.current.style.transform = `rotate(${-controls.getAzimuthalAngle()}rad)`; renderMapFrame(renderer, scene, camera); frame = requestAnimationFrame(draw);
     };
     const resume = (returning = false) => {
       if (returning && !live.current.sceneHidden) {

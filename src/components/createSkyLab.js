@@ -34,7 +34,6 @@ export function createSkyLab(scene, { box, cylinder, label, lamp, mesh, sphere }
   }
   box(station, width, .14, .14, '#374752', x, .93, z + depth / 2 - .12);
   for (const offset of [-3.3, 0, 3.3]) box(station, .16, .94, .16, '#374752', x + offset, .49, z + depth / 2 - .12);
-  label(station, 'BASE DE LANÇAMENTO', 'Foguete FS Lab', '#f3c572', LAUNCH_BRIDGE.x, 3.05, LAUNCH_BRIDGE.z + .5).scale.set(5.3, 1.45, 1);
 
   const launchPad = new THREE.Group();
   launchPad.position.set(ROCKET_PAD.x, 0, ROCKET_PAD.z);
@@ -73,17 +72,20 @@ export function createSkyLab(scene, { box, cylinder, label, lamp, mesh, sphere }
   scene.add(lab);
   const cloudMaterial = new THREE.MeshStandardMaterial({ color: '#d9ecfa', roughness: 1, emissive: '#7296b3', emissiveIntensity: .24 });
   const cloudGeometry = new THREE.IcosahedronGeometry(1, 2);
+  const clouds = new THREE.InstancedMesh(cloudGeometry, cloudMaterial, 15);
+  const cloud = new THREE.Object3D();
   for (let i = 0; i < 14; i++) {
     const angle = i * Math.PI * 2 / 14;
-    const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
     cloud.position.set(Math.cos(angle) * 8.7, -1.9 + Math.sin(i * 2.1) * .35, Math.sin(angle) * 7);
     cloud.scale.set(3.4 + i % 3 * .55, 1.8 + i % 4 * .17, 3.2);
-    lab.add(cloud);
+    cloud.updateMatrix();
+    clouds.setMatrixAt(i, cloud.matrix);
   }
-  const cloudBase = new THREE.Mesh(cloudGeometry, cloudMaterial);
-  cloudBase.position.y = -3.3;
-  cloudBase.scale.set(9.5, 2.1, 7.4);
-  lab.add(cloudBase);
+  cloud.position.set(0, -3.3, 0);
+  cloud.scale.set(9.5, 2.1, 7.4);
+  cloud.updateMatrix();
+  clouds.setMatrixAt(14, cloud.matrix);
+  lab.add(clouds);
 
   const steel = '#355262';
   const stone = '#c2cbd0';

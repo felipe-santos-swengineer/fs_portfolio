@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bossVoiceEnvelope } from '../audio/bossVoiceMouth';
 import line1 from '../assets/audio/pt-br/witch-dialogue/line-1.mp3';
 import line2 from '../assets/audio/pt-br/witch-dialogue/line-2.mp3';
 import line3 from '../assets/audio/pt-br/witch-dialogue/line-3.mp3';
@@ -35,7 +36,9 @@ const voiceTracks = {
   'en-US': [enLine1, enLine2, enLine3, enLine4, enLine5],
 };
 export const witchVoices = Object.fromEntries(Object.entries(voiceTracks).map(([locale, tracks]) => [
-  locale, { clips: tracks.map((src, index) => ({ src, text: witchDialogue[locale][index] })) },
+  locale, { clips: tracks.map((src, index) => ({
+    src, text: witchDialogue[locale][index], mouthEnvelope: bossVoiceEnvelope('witch', locale, `line-${index + 1}`),
+  })) },
 ]));
 export const WITCH_SCENE_END = WITCH_DIALOGUE_AT + witchDialogue['pt-BR'].length * WITCH_LINE_SECONDS;
 

@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { bindNpcTap } from './bindNpcTap';
 import { isRunning, setTouchMovement } from './touchMovement';
 import TouchAttack from './TouchAttack';
@@ -196,7 +197,7 @@ export default function DragonCave({ campaignNavigation,language,paused,reduceMo
       else if(exitNearRef.current)focus=interactionFocus.set(mouth.position.x,5.5,mouth.position.z+.9);
       scenery.cutaway(camera,cameraTarget,focus);
       mouth.visible=camera.position.z>mouth.position.z-.35;
-      renderer.render(scene,camera);
+      renderMapFrame(renderer, scene,camera);
     };frame=requestAnimationFrame(animate);
     return()=>{removeNpcTap();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear();attackRef.current=null;leverAction.current=null;chamberNotice.current=null;orbit.dispose();lost.forEach(p=>p.texture.dispose());const geometries=new Set(),surfaces=new Set(materials.values());
       scene.traverse(object=>{

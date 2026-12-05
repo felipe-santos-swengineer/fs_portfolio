@@ -205,6 +205,9 @@
   .app .header-actions { width: 100%; }
 }
 
+:is(.webgl-scene, .lake-canvas, .dungeon-canvas, .throne-canvas) > canvas { cursor: grab; }
+:is(.webgl-scene, .lake-canvas, .dungeon-canvas, .throne-canvas) > canvas:active { cursor: grabbing; }
+
 /* Hide optional overlays while keeping the scene and active interactions usable. */
 .game-ui-hidden :is(.viewport, .lake-viewport) > :not(
   .webgl-scene, .lake-canvas, .dungeon-canvas, .throne-canvas,

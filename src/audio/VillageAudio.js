@@ -10,12 +10,17 @@ import witchIntroLaugh from '../assets/audio/effects/witch-dialogue/intro-laugh.
 import witchLightningReaction from '../assets/audio/effects/witch-dialogue/lightning-reaction.mp3';
 import { nextWitchLaugh } from './witchAmbience';
 import { KING_LAUGHS } from './kingVoices';
+import { bossVoiceEnvelope, mouthLevelAt } from './bossVoiceMouth';
 import parchmentOpen from '../assets/audio/effects/parchment-open.wav';
 import parchmentClose from '../assets/audio/effects/parchment-close.wav';
 import parchmentButton from '../assets/audio/effects/parchment-button.wav';
 
 const WITCH_LAUGHS=[witch1,witch2,witch3,witch4];
 const PARCHMENT_SAMPLES = { open: parchmentOpen, close: parchmentClose, button: parchmentButton };
+const DRAGON_PREVIEW_SAMPLES = process.env.NODE_ENV === 'development' ? {
+  fireball: process.env.REACT_APP_DRAGON_PREVIEW_FIREBALL,
+  breath: process.env.REACT_APP_DRAGON_PREVIEW_BREATH,
+} : {};
 
 // Local effects, synthesized or played from bundled audio clips.
 export default class VillageAudio {
@@ -27,6 +32,7 @@ export default class VillageAudio {
     this.channel = 'interactions';
     this.castleEffectRevision = 0;
     this.castleSamples = new Map();
+    this.dragonPreviewBuffers = new Map();
     this.parchmentRevision = 0;
     this.witchGeneration=0; this.witchActive=false; this.witchTimer=null; this.witchSource=null; this.witchPrevious=-1;
     this.witchCompletion = null;
@@ -57,6 +63,13 @@ export default class VillageAudio {
       this.enabled = this.context.state === 'running';
       if (this.enabled && this.channels.interactions) {
         Object.values(PARCHMENT_SAMPLES).forEach(url => this.loadSample(url).catch(() => {}));
+        const context = this.context;
+        Object.entries(DRAGON_PREVIEW_SAMPLES).forEach(([event, url]) => {
+          if (!url) return;
+          this.loadSample(url).then(buffer => {
+            if (this.context === context) this.dragonPreviewBuffers.set(event, buffer);
+          }).catch(() => {});
+        });
       }
       return this.enabled;
     } catch { return false; }
@@ -175,6 +188,18 @@ export default class VillageAudio {
   dragon(event) {
     if (!this.ready() || !this.channels.interactions) return;
     this.channel = 'interactions';
+    const preview = this.dragonPreviewBuffers.get(event);
+    if (preview) {
+      const context = this.context;
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = preview;
+      gain.gain.value = event === 'fireball' ? .43 : .52;
+      source.connect(gain);
+      gain.connect(this.master);
+      this.track(source, [gain], context.currentTime, preview.duration);
+      return;
+    }
     if (event === 'anger') { this.rustle(.6, 420, .055); this.tone(88, .65, .045, 0, 'sawtooth', 54); }
     else if (event === 'attack') { this.rustle(.16, 6500, .16); this.rustle(.08, 9500, .07, .025); this.tone(1900, .13, .025, .015, 'sine', 680); }
     else if (event === 'fireball') { this.rustle(.3, 1300, .09); this.tone(340, .3, .035, 0, 'sawtooth', 120); }
@@ -257,6 +282,13 @@ export default class VillageAudio {
     complete?.();
   }
 
+  laughMouthLevel(boss) {
+    if (!this.ready() || !this.channels.interactions) return 0;
+    const source = boss === 'witch' ? this.witchSource : this.kingLaughState.source;
+    const laugh = source?.villageLaugh;
+    return laugh ? mouthLevelAt(laugh.envelope, this.context.currentTime - laugh.start) : 0;
+  }
+
   startWitchAmbience({ clip, onDone, battleLaugh, maxDuration } = {}) {
     if (this.witchActive || !this.ready() || !this.channels.interactions) { onDone?.(); return; }
     this.witchCompletion = onDone;
@@ -272,6 +304,9 @@ export default class VillageAudio {
         if (!this.witchActive || generation!==this.witchGeneration) return;
         if (this.context!==context || !this.ready() || !this.channels.interactions) { this.stopWitchAmbience(); return; }
         const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;gain.gain.value=.22;source.connect(gain);gain.connect(this.master);
+        const now = context.currentTime;
+        const key = clip === witchIntroLaugh ? 'intro-laugh' : clip === witchLightningReaction ? 'lightning-reaction' : index + 1;
+        source.villageLaugh = { start: now, envelope: bossVoiceEnvelope('witch', 'laughs', key) };
         source.villageChannel='interactions';source.villageEffect='witchAmbience';this.sources.add(source);this.witchSource=source;
         if (!clip) this.witchPrevious=index;
         source.onended = () => {
@@ -287,12 +322,11 @@ export default class VillageAudio {
           }
         };
         if (maxDuration && buffer.duration > maxDuration) {
-          const now = context.currentTime;
           gain.gain.setValueAtTime(.22, now + maxDuration - .45);
           gain.gain.linearRampToValueAtTime(0, now + maxDuration);
           source.start(now, 0, maxDuration);
         } else {
-          source.start();
+          source.start(now);
         }
         battleLaugh?.(true);
       } catch {
@@ -338,6 +372,8 @@ export default class VillageAudio {
           return;
         }
         const source = context.createBufferSource(), gain = context.createGain();
+        const now = context.currentTime;
+        source.villageLaugh = { start: now, envelope: bossVoiceEnvelope('king', 'laughs', `laugh-${index + 1}`) };
         source.buffer = buffer;
         gain.gain.value = .28;
         source.connect(gain);
@@ -355,7 +391,7 @@ export default class VillageAudio {
           if (!state.active || generation !== state.generation) return;
           schedule(3500 + Math.random() * 5500);
         };
-        source.start();
+        source.start(now);
       } catch {
         if (!state.active || generation !== state.generation) return;
         schedule(8000);
@@ -503,5 +539,6 @@ export default class VillageAudio {
     if (this.context && this.context.state !== 'closed') this.context.close().catch(() => {});
     this.context = null;
     this.castleSamples.clear();
+    this.dragonPreviewBuffers.clear();
   }
 }

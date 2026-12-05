@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { isRunning, setTouchMovement } from './touchMovement';
 import { createCorridorGallery } from './infiniteCorridorGallery';
 import TouchInteract from './TouchInteract';
@@ -682,7 +683,7 @@ export default function InfiniteCorridor({ campaignNavigation, language, paused,
         worldNormal.copy(normal).applyQuaternion(objectQuaternion);
         object.visible = !shouldHideWall(cameraPoint.copy(camera.position), objectPoint, worldNormal);
       });
-      renderer.render(scene, camera);
+      renderMapFrame(renderer, scene, camera);
     };
     frame = requestAnimationFrame(animate);
 

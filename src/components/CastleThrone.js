@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { attachCombatFlash, groundDangerGeometry } from './combatFeedback';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -23,25 +24,27 @@ const initial = { lives: 3, health: 12 };
 const KING_INTRO_FALLBACK_DURATIONS = [3.1, 3.6, 4.3];
 const KING_INTRO_AUDIO_FALLBACK_DURATIONS = [2.4, 2.5, 3.2];
 const KING_INTRO_LINE_GAP = .8;
+const KING_FALL_SECONDS = 1.6;
 const arrows = [['arrowleft','←','Left','Esquerda'],['arrowup','↑','Forward','Frente'],
   ['arrowdown','↓','Back','Trás'],['arrowright','→','Right','Direita']];
 const walkKeys = ['w','a','s','d','shift',...arrows.map(([key])=>key)];
 
-export default function CastleThrone({ en, paused, reduceMotion, keys, campaignNavigation, voiceEnabled, voiceNotice, onSpeak, onStop, onSound, onBattleStart, onVictoryChange, onRestart, onReturn, onPrincessSpeak, speaking, onReturnVillage }) {
+export default function CastleThrone({ en, paused, reduceMotion, keys, campaignNavigation, voiceEnabled, voiceNotice, onSpeak, onStop, onSound, onBattleStart, onVictoryChange, onRestart, onReturn, onPrincessSpeak, speaking, onReturnVillage, getVoiceMouthLevel, getLaughMouthLevel }) {
   const host=useRef(null), attack=useRef(null), live=useRef(null), skipIntro=useRef(null), skipBattle=useRef(null), kingLaughsEnabled=useRef(false);
   const princessNearRef=useRef(false), princessTalkingRef=useRef(false), princessActionRef=useRef(null), princessLangRef=useRef(null);
   const introVoiceDone=useRef(false), introVoiceSucceeded=useRef(false), introGapElapsed=useRef(0);
-  live.current={paused,reduceMotion,onSound,onBattleStart,onVictoryChange,voiceEnabled,en,onStop,onPrincessSpeak};
+  live.current={paused,reduceMotion,onSound,onBattleStart,onVictoryChange,voiceEnabled,en,onStop,onPrincessSpeak,getVoiceMouthLevel,getLaughMouthLevel};
   const [status,setStatus]=useState(initial);
   const [error,setError]=useState(false);
   const [intro,setIntro]=useState(false);
   const [introLine,setIntroLine]=useState(-1);
   const [battleStarted,setBattleStarted]=useState(false);
+  const [kingFalling, setKingFalling] = useState(false);
   const [princessLine,setPrincessLine]=useState(0);
   const [princessNear,setPrincessNear]=useState(false);
   const [princessTalking,setPrincessTalking]=useState(false);
   const active=status.health>0 && status.lives>0 && !error;
-  const won=status.health===0 && status.lives>0 && !error;
+  const won=status.health===0 && status.lives>0 && !kingFalling && !error;
   useEffect(()=>{
     if(!intro || introLine<0 || paused || !voiceEnabled) {
       onStop?.();
@@ -89,7 +92,7 @@ export default function CastleThrone({ en, paused, reduceMotion, keys, campaignN
     const rim=new THREE.PointLight('#a98aff',95,22);
     rim.position.set(0,7,-13); scene.add(rim);
     const shapes=buildRoyalArena(scene);
-    const {king,weapon,legs,castingArm}=createCastleLord(scene,shapes);
+    const {king,weapon,legs,castingArm,mouth}=createCastleLord(scene,shapes);
     const {player,body,limbs,sword}=createAdventurer(scene,shapes);
     const princessNpc=createPrincess(scene,shapes), princess=princessNpc.group;
     princess.position.set(0,0,0);
@@ -278,6 +281,7 @@ export default function CastleThrone({ en, paused, reduceMotion, keys, campaignN
     const cinematicPosition=new THREE.Vector3(), cinematicFocus=new THREE.Vector3(), returnPosition=new THREE.Vector3();
     const sceneExitOffset=new THREE.Vector3();
     let introActive=false, introStarted=false, introComplete=false, introSpoken=-1, introLineElapsed=0;
+    let kingFallElapsed = null;
     // A cutscene só começa quando o jogador realmente se aproxima do rei.
     const introStartGap=Math.hypot(player.position.x-king.position.x,player.position.z-king.position.z);
     function updateCamera(dt) {
@@ -447,8 +451,22 @@ export default function CastleThrone({ en, paused, reduceMotion, keys, campaignN
     const defeatKing=()=>{
       health=0;
       setStatus({health,lives});
+      setKingFalling(true);
+      kingFallElapsed = 0;
       kingLaughsEnabled.current=false;
       live.current.onSound?.('king-laugh-stop');
+      clearZone(); clear(); magicOrb.visible=false; magicImpact.visible=false;
+      kingShield.visible=false; immuneText.visible=false;
+      rageAura.visible=false; rageLight.intensity=0;
+      rangedAttack=false; spinAttack=false;
+      castingArm.rotation.z=0;
+      legs.forEach(leg=>{leg.rotation.x=0;});
+      king.position.y=0;
+      magicTrail.forEach(bead=>{bead.visible=false;});
+    };
+    const purifyRoom = () => {
+      kingFallElapsed = null;
+      setKingFalling(false);
       king.visible=false;
       princess.visible=true;
       celebration.root.visible=true;
@@ -471,14 +489,7 @@ export default function CastleThrone({ en, paused, reduceMotion, keys, campaignN
         s.material.emissive.set('#ffd257');
         s.material.emissiveIntensity=1.2;
       });
-      clearZone(); clear(); magicOrb.visible=false; magicImpact.visible=false;
-      kingShield.visible=false; immuneText.visible=false;
-      rageAura.visible=false; rageLight.intensity=0;
-      rangedAttack=false; spinAttack=false;
-      castingArm.rotation.z=0;
-      legs.forEach(leg=>{leg.rotation.x=0;});
-      king.position.y=0;
-      magicTrail.forEach(bead=>{bead.visible=false;});
+      clear();
       live.current.onVictoryChange?.();
       live.current.onSound('win');
       canvas.focus({preventScroll:true});
@@ -516,7 +527,7 @@ export default function CastleThrone({ en, paused, reduceMotion, keys, campaignN
         princessActionRef.current?.(false);
         return;
       }
-      if(live.current.paused || princessTalkingRef.current || e.ctrlKey || e.altKey || e.metaKey) return;
+      if(live.current.paused || kingFallElapsed !== null || princessTalkingRef.current || e.ctrlKey || e.altKey || e.metaKey) return;
       if(key==='e' && !e.repeat && !health && lives>0 && princessNearRef.current) {
         e.preventDefault();
         princessActionRef.current?.(true);
@@ -694,13 +705,23 @@ export default function CastleThrone({ en, paused, reduceMotion, keys, campaignN
     }
     function draw(now) {
       const dt=previous?sceneFrameDelta(now,previous):0; previous=now;
-      orbit.enabled=!live.current.paused && !princessTalkingRef.current;
+      orbit.enabled=!live.current.paused && kingFallElapsed === null && !princessTalkingRef.current;
       if(live.current.paused) clear();
       else {
         age+=dt;
         swing=Math.max(0,swing-dt);
         poseAdventurerSword(sword,swing,live.current.reduceMotion);
-        if(health && lives) {
+        if (kingFallElapsed !== null) {
+          kingFallElapsed += dt;
+          const fall = live.current.reduceMotion ? 1 : THREE.MathUtils.smoothstep(kingFallElapsed, .15, 1.27);
+          king.rotation.z = -fall * 1.43;
+          king.position.y = fall * .42;
+          castingArm.rotation.z = -fall * .75;
+          weapon.rotation.x = fall * 1.12;
+          poseAdventurerStride(limbs, age, false, live.current.reduceMotion);
+          kingFlash.update(dt, live.current.reduceMotion);
+          if (kingFallElapsed >= KING_FALL_SECONDS) purifyRoom();
+        } else if(health && lives) {
           if(introActive) {
             kingWalking=false;
             updateKingIntro(dt);
@@ -815,7 +836,13 @@ export default function CastleThrone({ en, paused, reduceMotion, keys, campaignN
         }
         if(!live.current.reduceMotion) sparks.forEach((s,i)=>{s.position.y=1+i%5+Math.sin(age+i)*.35;});
       }
-      updateCamera(dt); renderer.render(scene,camera); frame=requestAnimationFrame(draw);
+      const canAnimateMouth = kingFallElapsed === null && !live.current.paused && !live.current.reduceMotion;
+      const speechLevel = canAnimateMouth && introActive && live.current.voiceEnabled
+        ? live.current.getVoiceMouthLevel?.() ?? 0 : 0;
+      const laughLevel = canAnimateMouth && kingLaughsEnabled.current
+        ? live.current.getLaughMouthLevel?.('king') ?? 0 : 0;
+      mouth.scale.y = .018 + Math.max(speechLevel, laughLevel) * .075;
+      updateCamera(dt); renderMapFrame(renderer, scene,camera); frame=requestAnimationFrame(draw);
     }
     const visibility=()=>{ cancelAnimationFrame(frame); clear(); previous=0; if(!document.hidden) frame=requestAnimationFrame(draw); };
     document.addEventListener('visibilitychange',visibility); visibility();
@@ -850,7 +877,7 @@ export default function CastleThrone({ en, paused, reduceMotion, keys, campaignN
       {!voiceEnabled && <small>{en?'Enable voices in audio settings to hear the king.':'Ative as vozes nas configurações de áudio para ouvir o rei.'}</small>}
       {voiceEnabled && voiceNotice && <small>{voiceNotice}</small>}
     </div>}
-    {!active && !won && <div className="witch-battle-status courtyard-progress" role="status">
+    {!active && !won && !kingFalling && <div className="witch-battle-status courtyard-progress" role="status" data-map-error={error ? "" : undefined}>
       <strong>{error?(en?'Could not open the 3D room.':'Não foi possível abrir a sala 3D.'):(en?'You fell before the throne.':'Você caiu diante do trono.')}</strong>
       <button className="courtyard-action" disabled={paused} onClick={onRestart}>{en?'Try again':'Tentar novamente'}</button></div>}
     {won && princessNear && !princessTalking && <div className="village-actions"><button className="villager-talk" onClick={()=>princessActionRef.current?.(true)}>{en?'Talk to':'Conversar com'} {en?'Princess Elara':'Princesa Elara'} <kbd>E</kbd></button></div>}

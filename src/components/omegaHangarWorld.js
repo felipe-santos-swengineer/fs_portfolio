@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { buildOmegaSector } from './omegaSectorWorld';
 import { createOmegaSuit, suitRack, SUIT_READY, SUIT_EQUIPPED } from './omegaSuit';
 import * as THREE from 'three';
@@ -268,7 +269,7 @@ export function mountHangar(host, settings, keys, onNear, interact) {
     dock?.setLanguage(settings.current.language);
     if(hub.visible)center?.cutaway(camera.position,nexusCloseup?nexusLook:orbit.target);
     dock?.updateVisibility(camera.position, orbit.target);
-    renderer.render(scene, camera);
+    renderMapFrame(renderer, scene, camera);
     frame = requestAnimationFrame(render);
   };
   frame = requestAnimationFrame(render);

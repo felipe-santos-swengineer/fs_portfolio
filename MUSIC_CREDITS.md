@@ -94,3 +94,12 @@ As gravações estão nas pastas [pt-br/omega](src/assets/audio/pt-br/omega) e [
 
 - **PT-BR** — [Primeiro fluxo](https://elevenlabs.io/app/flows/2Dr5UOXQwxfVNSHgWreY) · [Fluxo final](https://elevenlabs.io/app/flows/REcv1w8unILSzc1uiziY).
 - **EN-US** — [Primeiro fluxo](https://elevenlabs.io/app/flows/uvMOsrSr7xQFghsL5z8f) · [Lotes seguintes](https://elevenlabs.io/app/flows/zMaZ5dG1SHga7fkjUxJG) · [Fluxo final](https://elevenlabs.io/app/flows/nhmcVwOLrAD7ufBmHxSg).
+
+### Efeitos de fogo do dragão na prévia local
+
+O cuspe de fogo e a rajada foram gerados com o modelo ElevenLabs Sound Effects v3, no plano gratuito, para uso pessoal não comercial com atribuição a [ElevenLabs](https://elevenlabs.io/). A prévia local usa esses clipes quando configurados. A versão pública usa os efeitos sintetizados do projeto.
+
+- [Geração do cuspe](https://elevenlabs.io/app/flows/lx4RG4rUstf2z0nfF7bX)
+- [Geração da rajada](https://elevenlabs.io/app/flows/hjG0xy7vgxpyijyIQwiK)
+
+A respiração de recuperação na prévia local foi editada a partir de um trecho da gravação original do Dragão Ancião, gerada no ElevenLabs.

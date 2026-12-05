@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { bindNpcTap } from './bindNpcTap';
 import { isRunning, setTouchMovement } from './touchMovement';
 import TouchInteract from './TouchInteract';
@@ -157,7 +158,7 @@ export default function TempleVillage({ campaignNavigation,language, paused, red
       else if(previousCave)focus=interactionFocus.set(0,2.4,-20.6);
       else if(resident)focus=interactionFocus.copy(resident.group.position).add(residentFocusOffset);
       cutaway.update(camera,player,focus,paused?0:dt,reduceMotion);
-      renderer.render(scene,camera);
+      renderMapFrame(renderer, scene,camera);
     };frame=requestAnimationFrame(animate);
     return ()=>{
       removeNpcTap();

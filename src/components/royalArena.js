@@ -287,6 +287,7 @@ export function createCastleLord(scene,{box,mesh,cylinder,sphere}) {
     box(king,.36,.26,.38,gold,side*1.1,2.16,.08);
   }
   box(king,.19,.24,.24,'#8c7980',0,3.72,.48);
+  const mouth = box(king,.27,.018,.035,'#33262f',0,3.55,.43);
   box(king,1.48,.14,1.04,'#8d7453',0,1.64,0);
   cylinder(king,.57,.29,gold,0,4.22,0);
   for(let i=0;i<7;i++) {
@@ -304,5 +305,5 @@ export function createCastleLord(scene,{box,mesh,cylinder,sphere}) {
   blade.scale.set(.29,1.45,.12);
   weapon.rotation.z=-.46;
   king.position.z=-10;
-  return {king,weapon,legs,castingArm};
+  return {king,weapon,legs,castingArm,mouth};
 }

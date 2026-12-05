@@ -1,3 +1,4 @@
+import { renderMapFrame } from './renderMapFrame';
 import { isRunning, setTouchMovement } from './touchMovement';
 import TouchInteract from './TouchInteract';
 import { useEffect, useRef, useState } from 'react';
@@ -502,7 +503,7 @@ export default function Lake({ campaignNavigation, language, paused, reduceMotio
       const isNearCave=aboardRef.current && boat.position.z < -107 && Math.abs(boat.position.x)<4; setNearCave(previous => previous === isNearCave ? previous : isNearCave);
       const follow=aboardRef.current ? boat.position : player.position;
       const nextTarget=new THREE.Vector3(follow.x,1,follow.z); const shift=nextTarget.clone().sub(orbit.target);
-      camera.position.add(shift); orbit.target.copy(nextTarget); orbit.enabled=!state.current.paused && !dialogueOpen.current; orbit.update(); panorama.position.set(camera.position.x,6,camera.position.z); renderer.render(scene,camera);
+      camera.position.add(shift); orbit.target.copy(nextTarget); orbit.enabled=!state.current.paused && !dialogueOpen.current; orbit.update(); panorama.position.set(camera.position.x,6,camera.position.z); renderMapFrame(renderer, scene,camera);
     }; frame=requestAnimationFrame(animate);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); renderer.domElement.removeEventListener('pointerdown',pointerDown); renderer.domElement.removeEventListener('pointerup',pointerUp); renderer.domElement.removeEventListener('pointercancel',pointerCancel); window.removeEventListener('keydown',keydown); window.removeEventListener('keyup',keyup); window.removeEventListener('blur',clear); clear(); stopVoice.current?.(); orbit.dispose(); portalSignRef.current=null; guideSignRef.current=null; labelTexture.dispose(); guideSignTexture.dispose(); horizonTexture.dispose(); horizonFade.dispose(); fallTexture.dispose(); mistTexture.dispose(); const geometries = new Set(), materials = new Set();
       scene.traverse(object => {

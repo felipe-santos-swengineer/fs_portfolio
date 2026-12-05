@@ -1,5 +1,6 @@
 import { omegaEffects } from '../audio/omegaEffects';
 import { nexusVoiceClips } from '../audio/nexusVoiceClips';
+import { bossVoiceEnvelope, voiceMouthLevel } from '../audio/bossVoiceMouth';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { mountHangar } from './omegaHangarWorld';
 import { buildNexusArena, nexusArrival } from './nexusArena';
@@ -36,7 +37,10 @@ export default function NexusCore({language,paused,reduceMotion,voiceEnabled,eff
   }
   const close=()=>{closePanel(battle);keys.current.clear();refresh();requestAnimationFrame(focus);};
   useModalFocus(dialog,close,Boolean(battle.panel)&&!paused);
-  const arena=useRef({battle,build:(root,helpers)=>buildNexusArena(root,helpers,battle),move:moveInArena});
+  const arena=useRef({battle,build:(root,helpers)=>buildNexusArena(root,helpers,battle,()=>{
+    const voice = clip.current;
+    return voice?.id === battle.lineId ? voiceMouthLevel(voice.audio, voice.envelope) : 0;
+  }),move:moveInArena});
   settings.current={map:'omega-core',command:true,mission:{powered:true},arena:arena.current,arrival:nexusArrival,
     language,paused:paused||error,canMove,reduceMotion,act,sync(){
       const b=battle;
@@ -54,10 +58,11 @@ export default function NexusCore({language,paused,reduceMotion,voiceEnabled,eff
   const group=battle.lineGroup,index=battle.lineIndex,id=battle.lineId,hasLine=!!battle.line;
   useEffect(()=>{
     if(!hasLine)return;
-    const url=nexusVoiceClips[locale][`${group}-${index}`];
+    const key = `${group}-${index}`;
+    const url=nexusVoiceClips[locale][key];
     if(!url)return;
     const audio=new Audio(url);
-    clip.current={audio,id};audio.volume=.48;
+    clip.current={audio,id,envelope:bossVoiceEnvelope('nexus',locale,key)};audio.volume=.48;
     audio.onended=()=>{finishVoice(battle,id);refresh();};
     audio.onerror=()=>{if(battle.lineId===id)battle.voicePlaying=false;};
     return ()=>{audio.onended=null;audio.onerror=null;audio.pause();clip.current=null;battle.voicePlaying=false;};

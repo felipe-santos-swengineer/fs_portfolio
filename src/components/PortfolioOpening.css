@@ -10,6 +10,13 @@
   font: 1rem/1.5 'DM Sans', system-ui, sans-serif;
 }
 
+.portfolio-opening-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: auto;
+}
+
 .opening-panel {
   width: min(100%, 35rem);
   padding: clamp(18px, 5vw, 38px);

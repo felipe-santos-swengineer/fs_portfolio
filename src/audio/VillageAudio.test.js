@@ -22,6 +22,34 @@ let previousContext;
 beforeEach(() => { previousContext = window.AudioContext; window.AudioContext = FakeAudioContext; });
 afterEach(() => { window.AudioContext = previousContext; });
 
+test('the witch and king mouths sample active laughs and close between sounds', async () => {
+  const audio = new VillageAudio();
+  await audio.enable();
+  jest.spyOn(audio, 'loadCastleSample').mockResolvedValue({ duration: 4 });
+  jest.useFakeTimers();
+  const schedule = jest.spyOn(global, 'setTimeout');
+  try {
+    await audio.cursedCastle('witch-intro-laugh');
+    audio.startKingLaughs();
+    await schedule.mock.calls.at(-1)[0]();
+    for (const [boss, source] of [['witch', audio.witchSource], ['king', audio.kingLaughState.source]]) {
+      const { envelope, start } = source.villageLaugh;
+      const voiced = envelope.search(/[1-9]/);
+      audio.context.currentTime = start + (voiced + .5) / 25;
+      expect(audio.laughMouthLevel(boss)).toBeGreaterThan(0);
+      audio.context.currentTime = start + (envelope.length + .5) / 25;
+      expect(audio.laughMouthLevel(boss)).toBe(0);
+    }
+    audio.setChannels({ interactions: false });
+    expect(audio.laughMouthLevel('witch')).toBe(0);
+    expect(audio.laughMouthLevel('king')).toBe(0);
+  } finally {
+    audio.dispose();
+    schedule.mockRestore();
+    jest.useRealTimers();
+  }
+});
+
 test('nenhum áudio é criado antes de ativar o som; silenciar interrompe os efeitos', async () => {
   const audio = new VillageAudio();
   audio.interact(2);

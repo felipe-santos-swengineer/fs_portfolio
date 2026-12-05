@@ -14,7 +14,7 @@ export const nexusArrival={
   x:14*liftX,z:14*liftZ,heading:liftAngle+Math.PI,offset:[10*liftX,6,10*liftZ],
 };
 
-export function buildNexusArena(parent,{box,cylinder,sphere},battle){
+export function buildNexusArena(parent,{box,cylinder,sphere},battle,getVoiceMouthLevel){
   const root=new T.Group();
   parent.add(root);
   const exterior=buildOmegaStationExterior(parent,{box});
@@ -288,7 +288,8 @@ export function buildNexusArena(parent,{box,cylinder,sphere},battle){
       const reveal=b.mode==='liberation'?T.MathUtils.clamp(b.materialization/5,0,1):1;
       const dissolving=b.mode==='defeated';
       const decay=dissolving?1-T.MathUtils.clamp((b.lineIndex+b.lineTime*.15)/10,0,1):1;
-      projection.update(b,dt,player,reduced,{color,hostile,overload,reveal,integrity:decay,offline,liberation});
+      const speechLevel = !reduced && b.line && b.lineDelay <= 0 ? getVoiceMouthLevel?.() ?? 0 : 0;
+      projection.update(b,dt,player,reduced,{color,hostile,overload,reveal,integrity:decay,offline,liberation,speechLevel});
       const animationTime=reduced?0:t;
       const materializing=b.mode==='liberation';
       const power=materializing?2.5:hostile?1.6:1;

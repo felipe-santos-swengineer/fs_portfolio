@@ -10,7 +10,7 @@ import { ENGLISH_VILLAGE_SIGNS, SITES, PORTAL, PORTAL_ARRIVAL, CASTLE_ENTRANCE, 
 import { VILLAGERS, createWalkingGraph, randomRoute, advanceVillager } from './villagers';
 import { createDragon, createDayNight } from './VillageAtmosphere';
 import { createMissionFireworks } from './MissionFireworks';
-import mountainHorizon from '../assets/images/mountain-horizon.png';
+import mountainHorizon from '../assets/images/mountain-horizon.webp';
 import { addFaceDetails } from './addFaceDetails';
 import { dressForestAdventurer } from './forestAdventurer';
 import { createSkyLab } from './createSkyLab';

@@ -2,7 +2,7 @@ import { DiJava } from 'react-icons/di';
 import {
   SiAstro, SiBootstrap, SiCss3, SiExpress, SiFirebase, SiGit, SiGithub, SiGithubcopilot, SiHtml5,
   SiJavascript, SiJest, SiLaravel, SiLinux, SiMongodb, SiMysql, SiNextdotjs,
-  SiNodedotjs, SiOllama, SiOpenai, SiPostgresql, SiReact, SiRedux, SiSass,
+  SiNodedotjs, SiOllama, SiOpenai, SiPostgresql, SiPython, SiReact, SiRedux, SiSass,
   SiTailwindcss, SiTypescript,
 } from 'react-icons/si';
 import { VscVscode } from 'react-icons/vsc';
@@ -27,7 +27,7 @@ const technologyGroups = [
     ['Jest', SiJest, '#e793ae'], ['Git', SiGit, '#ff8c6f'], ['GitHub', SiGithub],
     ['Linux', SiLinux, '#fada72'], ['VS Code', VscVscode, '#62b4f6'], ['Playwright', playwrightLogo],
   ],
-  [['Codex', SiOpenai], ['Google Antigravity', antigravityLogo], ['GitHub Copilot', SiGithubcopilot], ['OpenCode', opencodeLogo], ['Ollama', SiOllama]],
+  [['Python', SiPython, '#79baff'], ['Codex', SiOpenai], ['Google Antigravity', antigravityLogo], ['GitHub Copilot', SiGithubcopilot], ['OpenCode', opencodeLogo], ['Ollama', SiOllama]],
 ];
 
 export function TechnologyIcons({ technologies = technologyGroups.flat() }) {

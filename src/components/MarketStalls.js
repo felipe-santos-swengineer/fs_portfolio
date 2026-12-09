@@ -8,7 +8,7 @@ const stalls = {
       ['Back-end e APIs', 'Node.js, Laravel, Java Web e AdvPL. Implementação e integração de APIs REST em aplicações web e no ERP Protheus.'],
       ['Dados', 'Modelagem, criação e manutenção de bancos PostgreSQL. Experiência também com MySQL, MongoDB e Firebase.'],
       ['Qualidade e ferramentas', 'Jest e Playwright para testes, Git e GitHub para versionamento, Linux e VS Code no ambiente de desenvolvimento e Scrum na organização do trabalho.'],
-      ['Agentes e IA local', 'Uso Codex, Google Antigravity, GitHub Copilot e OpenCode no desenvolvimento. Também trabalho com IA generativa e engenharia de prompts e uso Ollama para executar modelos de linguagem localmente, como no Chat IA Local e no Órbita.'],
+      ['Python, IA generativa e agentes', 'IA aplicada com modelos de linguagem (LLMs), engenharia de prompts, RAG, fine-tuning e MCP (Model Context Protocol). Integração de APIs de IA e aplicações multimodais com texto, imagem e áudio. RAG com dados externos e Pinecone, modelos locais com Ollama e LM Studio, e automação com n8n, LangChain e LangGraph. Prototipagem em Python com Gradio e Streamlit e processamento de texto e imagem, incluindo OCR. Ferramentas de desenvolvimento com IA: Codex, Google Antigravity, GitHub Copilot e OpenCode.'],
     ],
   },
   experience: {
@@ -25,7 +25,7 @@ const stalls = {
     options: [
       ['Engenharia de Software', 'Bacharelado na Universidade Federal do Ceará, campus de Russas (2018 a 2023). A formação abrange fundamentos de programação, estruturas de dados e o ciclo de desenvolvimento de software, desde a análise de requisitos e o desenho da arquitetura até implementação, testes, manutenção e gestão de projetos.'],
       ['Administração', 'Curso técnico na EEEP Leopoldina Gonçalves Quezado (2015 a 2017). Estuda como as organizações planejam e executam suas rotinas, com fundamentos de gestão de pessoas, finanças, logística, marketing e organização de processos administrativos.'],
-      ['Google UX Design', 'Certificado profissional em andamento. O programa aborda pesquisa com usuários, definição de problemas e ideação de soluções. Inclui wireframes e protótipos de baixa e alta fidelidade no Figma, estudos de usabilidade e revisão de interfaces a partir do feedback.'],
+      ['Formação Engenheiro de IA Generativa 2026: IA na Prática', 'Em andamento. Formação prática em modelos de linguagem, aplicações multimodais, RAG, agentes e automação com IA.'],
       ['Impulso FullStack Developer', 'Bootcamp da DIO e da Impulso com desafios de código e projetos práticos. Estuda JavaScript e React no front-end, PostgreSQL para trabalhar com dados relacionais, e Ruby e Ruby on Rails no back-end. Também inclui testes de interfaces com Jest, React Testing Library e Cypress.'],
     ],
   },
@@ -37,7 +37,7 @@ const englishStalls = {
     ['Back-end and APIs', 'Node.js, Laravel, Java web development and AdvPL. Built and integrated REST APIs for web applications and the Protheus ERP.'],
     ['Data', 'PostgreSQL database modeling, creation and maintenance. Also experienced with MySQL, MongoDB and Firebase.'],
     ['Quality and tools', 'Jest and Playwright for testing, Git and GitHub for version control, Linux and VS Code for development, and Scrum for organizing team work.'],
-    ['Agents and local AI', 'I use Codex, Google Antigravity, GitHub Copilot and OpenCode for development. I also work with generative AI and prompt engineering and use Ollama to run language models locally, including in Chat IA Local and Órbita.'],
+    ['Python, generative AI and agents', 'Applied AI with large language models (LLMs), prompt engineering, RAG, fine-tuning and MCP (Model Context Protocol). AI API integration and multimodal applications for text, images and audio. RAG with external data and Pinecone, local models with Ollama and LM Studio, and automation with n8n, LangChain and LangGraph. Python prototyping with Gradio and Streamlit, and text and image processing, including OCR. AI development tools: Codex, Google Antigravity, GitHub Copilot and OpenCode.'],
   ] },
   experience: { title: 'Professional journey', intro: 'Choose a role to learn about my work.', options: [
     ['FUNCAP', 'Front-end developer (graduate fellow), 08/2021 to 04/2026. Development and maintenance of two Funcap platforms. Front-end development for Vitrine Funcap, which showcases science, technology and innovation projects and data. The first version used React and a Node.js API built with Express, followed by further development in PHP and Laravel. Development of Plataforma Montenegro, a portal for finding funding calls, deadlines and results, using Next.js, React, TypeScript and Laravel. Work also included creating and maintaining PostgreSQL databases, supporting and deploying applications, and using generative AI for software development and process automation.'],
@@ -48,7 +48,7 @@ const englishStalls = {
   education: { title: 'Education and learning', intro: 'Choose a topic to learn about my education and courses.', options: [
     ['Software Engineering', 'Bachelor’s degree at the Federal University of Ceará, Russas campus (2018 to 2023). The program covers programming fundamentals, data structures and the software development lifecycle, from requirements and architecture through implementation, testing, maintenance and project management.'],
     ['Business Administration', 'Technical qualification at EEEP Leopoldina Gonçalves Quezado (2015 to 2017). The program explores how organizations plan and carry out their day-to-day operations, covering people management, finance, logistics, marketing and administrative processes.'],
-    ['Google UX Design', 'Professional certificate in progress. The program covers user research, problem definition and ideation. It includes low- and high-fidelity wireframes and prototypes in Figma, usability studies and refining interfaces based on feedback.'],
+    ['Generative AI Engineer Training 2026: AI in Practice', 'In progress. Hands-on training in language models, multimodal applications, RAG, agents and AI automation.'],
     ['Impulso FullStack Developer', 'Bootcamp by DIO and Impulso with coding challenges and practical projects. It covers JavaScript and React for front-end development, PostgreSQL for relational data, and Ruby and Ruby on Rails for back-end development. It also includes interface testing with Jest, React Testing Library and Cypress.'],
   ] },
 };

@@ -8,6 +8,12 @@ const sectionOrder = [1, 2, 6, 7, 8, 3];
 const textSectionOrder = [1, 7, 8, 3];
 const TechnologyIcons = lazy(() => import('./EditorialQualifications').then(module => ({ default: module.TechnologyIcons })));
 const sectionId = index => `reading-section-${index}`;
+const projectsPerPage = 4;
+
+function pageForProject(projects, targetId) {
+  const index = projects.findIndex(({ id }) => `reading-project-${id}` === targetId);
+  return index === -1 ? null : Math.floor(index / projectsPerPage);
+}
 
 export function ProjectPreview({ project, en }) {
   const [index, setIndex] = useState(0);
@@ -45,16 +51,40 @@ function ProfessionalLinks({ en }) {
   </div>;
 }
 
-export default function ReadingPortfolio({ language, places, renderSection, menuOpen, setMenuOpen }) {
+export default function ReadingPortfolio({ language, places, projects, renderSection, menuOpen, setMenuOpen }) {
   const en = language === 'en-US';
   const [activeSection, setActiveSection] = useState('');
   const [effectsPaused, setEffectsPaused] = useState(false);
   const [guidedSection, setGuidedSection] = useState(null);
   const root = useRef(null);
   const navigation = useRef(null);
-  const guideFrame = useRef(0);
+  const [projectPage, setProjectPage] = useState(() => pageForProject(projects, window.location.hash.slice(1)) ?? 0);
+  const [destination, setDestination] = useState(null);
+  const pageCount = Math.ceil(projects.length / projectsPerPage);
+  const firstProject = projectPage * projectsPerPage;
 
-  useEffect(() => () => cancelAnimationFrame(guideFrame.current), []);
+  useEffect(() => {
+    const openLinkedProject = () => {
+      const id = window.location.hash.slice(1);
+      const page = pageForProject(projects, id);
+      if (page === null) return;
+      setProjectPage(page);
+      setDestination({ id });
+    };
+    openLinkedProject();
+    window.addEventListener('hashchange', openLinkedProject);
+    return () => window.removeEventListener('hashchange', openLinkedProject);
+  }, [projects]);
+
+  useEffect(() => {
+    if (!destination) return;
+    const { id, updateHash } = destination;
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (updateHash && window.location.hash !== `#${id}`) window.history.pushState(null, '', `#${id}`);
+    target.focus({ preventScroll: true });
+    target.scrollIntoView?.({ block: 'start' });
+  }, [destination]);
 
   useEffect(() => {
     const container = root.current;
@@ -132,14 +162,16 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
   const guidedNavigation = (index, id) => {
     goToSection(sectionId(index));
     setGuidedSection(index);
-    cancelAnimationFrame(guideFrame.current);
-    guideFrame.current = requestAnimationFrame(() => {
-      const target = document.getElementById(id);
-      if (!target) return;
-      if (window.location.hash !== `#${id}`) window.history.pushState(null, '', `#${id}`);
-      target.focus({ preventScroll: true });
-      target.scrollIntoView?.({ block: 'start' });
-    });
+    const page = pageForProject(projects, id);
+    if (page !== null) setProjectPage(page);
+    setDestination({ id, updateHash: true });
+  };
+  const changeProjectPage = page => {
+    setProjectPage(page);
+    if (pageForProject(projects, window.location.hash.slice(1)) !== null) {
+      window.history.replaceState(null, '', `#${sectionId(2)}`);
+    }
+    setDestination({ id: sectionId(2) });
   };
 
   return <div className="editorial" data-effects-paused={effectsPaused} ref={root}>
@@ -224,7 +256,17 @@ export default function ReadingPortfolio({ language, places, renderSection, menu
             {guidedSection === index && <span className="reading-guide-marker"><Dragon pointing /></span>}
             {places[index].section}
           </h2>
-          {renderSection(index)}
+          {renderSection(index, index === 2 ? [firstProject, firstProject + projectsPerPage] : undefined)}
+          {index === 2 && pageCount > 1 && <nav className="editorial-project-pagination"
+            aria-label={en ? 'Project pagination' : 'Paginação dos projetos'}>
+            <button type="button" disabled={projectPage === 0} onClick={() => changeProjectPage(projectPage - 1)}>
+              {en ? 'Previous' : 'Anterior'}
+            </button>
+            <span role="status">{en ? `Page ${projectPage + 1} of ${pageCount}` : `Página ${projectPage + 1} de ${pageCount}`}</span>
+            <button type="button" disabled={projectPage === pageCount - 1} onClick={() => changeProjectPage(projectPage + 1)}>
+              {en ? 'Next' : 'Próxima'}
+            </button>
+          </nav>}
         </section>
       ))}
     </div>

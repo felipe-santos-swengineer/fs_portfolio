@@ -690,7 +690,29 @@
 .editorial-position { color: var(--ink); font-size: calc(.96rem * var(--text-scale, 1)); font-weight: 600; }
 .editorial .career-period { margin-top: 5px; color: var(--gold); }
 .editorial-project-grid { margin-top: 28px; }
+.editorial-project-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+  color: var(--muted);
+}
+.editorial-project-pagination button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--editorial-raised);
+  color: var(--gold);
+  font: inherit;
+  cursor: pointer;
+}
+.editorial-project-pagination button:not(:disabled):hover { border-color: var(--gold); }
+.editorial-project-pagination button:disabled { opacity: .55; cursor: default; }
 .editorial .project {
+  scroll-margin-top: calc(var(--editorial-nav-height) + 16px);
   display: flex;
   flex-direction: column;
   min-width: 0;

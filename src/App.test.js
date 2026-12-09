@@ -170,6 +170,16 @@ test('o dragão-guia responde sobre IA e leva ao projeto escolhido', async () =>
   });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement.id).toBe('reading-project-7');
+  const projects = within(screen.getByRole('region', { name: 'Projetos' }));
+  const pagination = within(projects.getByRole('navigation', { name: 'Paginação dos projetos' }));
+  expect(pagination.getByRole('status').textContent).toBe('Página 2 de 3');
+  expect(projects.queryByRole('heading', { name: 'Vitrine Funcap' })).toBeNull();
+  fireEvent.click(pagination.getByRole('button', { name: 'Anterior' }));
+  expect(pagination.getByRole('button', { name: 'Anterior' }).disabled).toBe(true);
+  expect(projects.getByRole('heading', { name: 'Vitrine Funcap' })).toBeTruthy();
+  expect(projects.queryByRole('heading', { name: 'Nexo' })).toBeNull();
+  fireEvent.click(pagination.getByRole('button', { name: 'Próxima' }));
+  expect(projects.getByRole('heading', { name: 'Nexo' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Ocultar Nimbo' }));
   expect(screen.queryByRole('button', { name: 'Fale com Nimbo' })).toBeNull();
   window.history.replaceState(null, '', window.location.pathname);

@@ -787,10 +787,12 @@ export default function App({ showOpening = false, onMapReady }) {
     (!branchMaps.includes(destination) || omegaProgress.authorized) &&
     (destination !== 'omega-core' || coreUnlocked(omegaProgress));
   const previousMap = omegaMap === 'omega-core' ? 'omega-command' : campaign[stage - 1];
-  const nextCampaign = campaign !== omegaCampaign && stage === campaign.length - 1;
+  const nextCampaign = stage === campaign.length - 1;
+  const nextCampaignMap = campaign === dragonCampaign ? castleCampaign[0]
+    : campaign === castleCampaign ? omegaCampaign[0] : undefined;
   const commandToCore = omegaMap === 'omega-command';
   const nextMap = commandToCore ? 'omega-core'
-    : nextCampaign ? (campaign === dragonCampaign ? castleCampaign[0] : omegaCampaign[0]) : campaign[stage + 1];
+    : nextCampaign ? nextCampaignMap : campaign[stage + 1];
   const campaignNavigation = map => map === campaignMap ? (
     <CampaignNavigation language={language} paused={anyPanelOpen || reading} hidden={map !== 'rapids' && wizardChessOpen}
       onOpen={() => { keys.current.clear(); setCampaignMenuOpen(true); }} />

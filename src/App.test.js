@@ -33,6 +33,8 @@ jest.mock('./components/CursedCastleCourtyard', () => ({ __esModule: true, defau
   : <><button onClick={onExit}>Voltar aos arredores de teste</button><button onClick={() => onEncounterChange(true)}>Encerrar a cutscene da bruxa de teste</button><button onClick={onAdvance}>Usar saída após pegar a chave</button></> }));
 jest.mock('./components/InfiniteCorridor', () => ({ __esModule: true, default: ({onExit,onAdvance}) => <><button onClick={onExit}>Voltar aos arredores do corredor de teste</button><button onClick={onAdvance}>Avançar para o interior de teste</button></> }));
 
+jest.mock('./components/NexusCore', () => ({ __esModule: true, default: ({ campaignNavigation }) => campaignNavigation }));
+
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('village-accessibility', JSON.stringify({ motion: 'reduce' }));
@@ -44,6 +46,17 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 async function start() { await act(async () => { render(<App />); }); }
+
+test('o portal do Nexus bloqueia o avanço para a campanha da universidade', async () => {
+  sessionStorage.setItem('portfolio-map', 'omega-core');
+  await start();
+  fireEvent.click(await screen.findByRole('button', { name: 'Abrir portal da campanha' }));
+  const nextCampaign = screen.getByRole('button', { name: 'Avançar para a próxima campanha' });
+  expect(nextCampaign.disabled).toBe(true);
+  fireEvent.click(nextCampaign);
+  expect(sessionStorage.getItem('portfolio-map')).toBe('omega-core');
+  expect(screen.getByRole('button', { name: 'Voltar ao mapa anterior' }).disabled).toBe(false);
+});
 
 test('a abertura salva as escolhas iniciais e reaparece sem o formulário na próxima aba', async () => {
   localStorage.removeItem('village-accessibility');
